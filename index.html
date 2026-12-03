@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Roots of Rome</title>
 <style>
+/* Roots of Rome 3D: warm Roman parchment UI floating over a first-person 3D city */
 :root{
   --ink:#2f2118; --ink2:#5d4838; --parch:#f4ead6; --parch2:#e9d8b6; --card:#fffaf0;
   --terra:#b04f2a; --terra2:#8a3a1c; --gold:#c08a1e; --gold2:#f2d27a; --aqua:#2a8ba3; --aqua2:#1d6c80;
@@ -12,1155 +13,166 @@
   --serif:"Palatino Linotype","Book Antiqua",Palatino,Georgia,"Times New Roman",serif;
 }
 *{box-sizing:border-box}
-html,body{margin:0}
-body{font-family:var(--serif);color:var(--ink);background:var(--parch);font-size:18px;line-height:1.5;min-height:100vh}
+html,body{margin:0;height:100%;overflow:hidden;background:#1d140d}
+body{font-family:var(--serif);color:var(--ink);font-size:18px;line-height:1.45}
 button{font-family:inherit;font-size:inherit;color:inherit}
 a{color:var(--terra2)}
-#hud{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 16px;background:#3a2519;color:#f8ecd2;border-bottom:3px solid var(--gold)}
-.brand{font-variant:small-caps;letter-spacing:.12em;font-weight:bold;font-size:20px}
-.hud-r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:3px 11px;font-size:15px;white-space:nowrap}
-.chip.btnchip{cursor:pointer}
-.chip.btnchip:hover{background:rgba(255,255,255,.2)}
-#meter{display:flex;align-items:center;gap:10px;padding:6px 16px;background:#e3f0f2;border-bottom:1px solid #b9d7de;font-size:15px}
-#meter .bar{flex:1;height:14px;background:#fff;border:1px solid #9cc5cf;border-radius:999px;overflow:hidden;max-width:420px}
+#c{position:fixed;inset:0;width:100vw;height:100vh;display:block;outline:none}
+.hidden{display:none!important}
+kbd{display:inline-block;background:#fff;border:1px solid #c9b48e;border-bottom-width:3px;border-radius:5px;padding:0 6px;font:bold 13px/1.5 system-ui,sans-serif;color:#3a2519}
+/* HUD */
+#hud{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:7px 14px;background:linear-gradient(#3a2519ee,#3a2519cc);color:#f8ecd2;border-bottom:2px solid var(--gold)}
+.brand{font-variant:small-caps;letter-spacing:.12em;font-weight:bold;font-size:19px}
+.hud-r{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:3px 11px;font-size:15px;white-space:nowrap}
+.chip.light{background:var(--parch);border-color:var(--line);color:var(--ink)}
+.btnchip{cursor:pointer}.btnchip:hover{background:rgba(255,255,255,.22)}
+#meter{position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:19;display:flex;align-items:center;gap:8px;padding:4px 12px;background:rgba(227,240,242,.92);border:1px solid #9cc5cf;border-radius:999px;font-size:14px}
+#meter .bar{width:180px;height:11px;background:#fff;border:1px solid #9cc5cf;border-radius:999px;overflow:hidden}
 #meter .bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#57b6cc,var(--aqua));transition:width .8s}
-#meter.hidden{display:none}
-main{max-width:980px;margin:0 auto;padding:18px 14px 60px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 0 rgba(90,60,30,.08),0 8px 24px rgba(90,60,30,.08);overflow:hidden;margin-bottom:16px}
-.pad{padding:18px 22px}
-.center{text-align:center}
-h1,h2,h3{font-weight:bold;line-height:1.2;margin:.2em 0 .4em}
-h1{font-variant:small-caps;letter-spacing:.08em}
-h2{font-size:26px}
-.art{display:block;width:100%;height:auto;aspect-ratio:800/260;background:#f3c88f}
-.art.short{aspect-ratio:auto;height:clamp(140px,22vw,230px)}
-.hero{position:relative;border-radius:14px;overflow:hidden;margin-bottom:16px;border:1px solid var(--line)}
-.hero-title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-shadow:0 2px 0 rgba(255,245,220,.8)}
-.hero-title h1{font-size:clamp(34px,7vw,64px);margin:0;color:#3a2117}
-.hero-title p{margin:0;font-size:20px;font-style:italic;color:#4a2c1c;background:rgba(255,244,222,.75);padding:2px 12px;border-radius:8px}
+#obj{position:fixed;top:60px;left:12px;z-index:18;max-width:330px;display:flex;gap:10px;align-items:flex-start;background:rgba(255,250,240,.92);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:12px;padding:9px 12px;font-size:16px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+#obj .arr{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;width:42px}
+#oarrow{width:34px;height:34px;border-radius:50%;background:var(--gold);color:#fff;display:grid;place-items:center;font-size:20px;line-height:1;transition:transform .15s}
+#odist{font-size:12px;color:var(--ink2);font-family:system-ui,sans-serif}
+#otext small{color:var(--ink2)}
+#mini{position:fixed;top:58px;right:12px;z-index:18;width:180px;height:180px;border-radius:50%;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
+#newsbox{position:fixed;left:12px;bottom:12px;z-index:17;max-width:340px;background:rgba(238,246,248,.9);border:1px solid #c6e0e6;border-radius:10px;padding:7px 11px;font-size:13.5px;font-family:system-ui,sans-serif}
+#newsbox div{margin-top:3px}
+#cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.45);z-index:15;pointer-events:none}
+#prompt{position:fixed;left:50%;top:calc(50% + 38px);transform:translateX(-50%);z-index:16;background:rgba(30,18,10,.82);color:#fff3da;padding:7px 15px;border-radius:999px;font-size:17px;pointer-events:none;white-space:nowrap}
+#area{position:fixed;left:50%;top:92px;transform:translateX(-50%) translateY(-8px);z-index:16;font-size:30px;font-variant:small-caps;letter-spacing:.08em;color:#fff6df;text-shadow:0 2px 6px rgba(0,0,0,.7);opacity:0;transition:opacity .5s,transform .5s;pointer-events:none;white-space:nowrap}
+#area.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#speech{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:21;max-width:min(680px,92vw);background:var(--card);border:2px solid var(--gold);border-radius:14px;padding:11px 18px;font-size:19px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#play{position:fixed;inset:0;z-index:14;display:flex;align-items:center;justify-content:center;background:rgba(20,12,6,.35);cursor:pointer}
+#play div{background:var(--card);border:2px solid var(--gold);border-radius:16px;padding:16px 26px;font-size:22px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#play small{display:block;font-size:15px;color:var(--ink2);margin-top:6px}
+/* panels */
+#panel{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;width:min(880px,95vw);max-height:calc(100vh - 80px);display:flex;flex-direction:column;background:var(--card);border:2px solid var(--gold);border-radius:16px;box-shadow:0 14px 50px rgba(0,0,0,.45);overflow:hidden}
+#phead{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--parch);border-bottom:1px solid var(--line)}
+#phead .pic{font-size:34px}
+#phead b{display:block;font-size:20px}
+#phead small{color:var(--ink2);font-size:14px}
+#phead .dots{margin-left:auto}
+#pbody{padding:12px 20px 18px;overflow:auto}
+#screen{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:70px 14px 30px;background:rgba(24,15,8,.55);backdrop-filter:blur(2px)}
+#screen.join{align-items:center;background:linear-gradient(rgba(24,15,8,.15),rgba(24,15,8,.55))}
+#screen .card{width:min(740px,96vw)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 50px rgba(0,0,0,.35)}
+.pad{padding:20px 24px}
+.joincard{max-width:480px}
+.title{font-size:clamp(38px,7vw,60px);font-variant:small-caps;letter-spacing:.08em;margin:0;line-height:1}
+.sub{font-style:italic;color:var(--ink2);margin:6px 0 10px}
+h2{font-size:26px;margin:.2em 0 .4em}
 label{display:block;font-weight:bold;margin:12px 0 4px}
-input,select{display:block;width:100%;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;margin-top:4px}
-input:focus,select:focus{outline:none;border-color:var(--gold)}
-.btn{display:inline-block;cursor:pointer;border:none;background:var(--terra);color:#fff8ec;border-radius:10px;padding:10px 18px;font-weight:bold;box-shadow:0 3px 0 var(--terra2);transition:transform .05s}
-.btn:hover{background:#c05a31}
-.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--terra2)}
-.btn.big{font-size:20px;padding:12px 24px;margin-top:14px}
+input{display:block;width:100%;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;margin-top:4px}
+input[type=range]{padding:0;border:none}
+input:focus{outline:none;border-color:var(--gold)}
+.btn{display:inline-block;cursor:pointer;border:none;background:var(--terra);color:#fff8ec;border-radius:10px;padding:9px 16px;font-weight:bold;box-shadow:0 3px 0 var(--terra2)}
+.btn:hover{background:#c05a31}.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--terra2)}
+.btn.big{font-size:19px;padding:11px 22px;margin-top:12px}
 .btn.ghost{background:transparent;color:var(--ink2);border:2px solid var(--line);box-shadow:none}
 .btn.ghost:hover{background:var(--parch)}
-.btn.aqua{background:var(--aqua);box-shadow:0 3px 0 var(--aqua2)}
-.btn.small{font-size:15px;padding:6px 12px}
+.btn.small{font-size:14px;padding:5px 11px}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn kbd{margin-left:6px;font-size:11px}
 .small{font-size:15px;color:var(--ink2)}
 .notice{background:#fff3cd;border:1px solid #e8cf7a;border-radius:10px;padding:10px 12px}
 .eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:13px;color:var(--ink2);margin:0}
-.role-icon{font-size:84px;line-height:1.1;margin:10px 0}
+.center{text-align:center}
+.role-icon{font-size:80px;line-height:1.1;margin:6px 0}
 .cls{font-style:italic;color:var(--ink2);margin-top:-6px}
 .goal{background:var(--parch);border-left:4px solid var(--gold);padding:8px 12px;border-radius:6px;text-align:left}
-.hidden{display:none!important}
-.scene-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 22px 0;flex-wrap:wrap}
-.scene-head h2{margin:0}
+.controls{text-align:left;background:#eef6f8;border:1px solid #c6e0e6;border-radius:10px;padding:10px 14px;font-size:16px;line-height:1.9;margin-top:10px}
 .dots{display:flex;gap:6px}
 .dots i{width:12px;height:12px;border-radius:50%;background:var(--parch2);border:1px solid var(--line)}
-.dots i.on{background:var(--gold)}
-.dots i.cur{background:var(--terra)}
-.scene-body{padding:8px 22px 22px}
-.intro{font-style:italic;color:var(--ink2)}
-.bonus{background:#fff6d8;border:1px solid #ecd48b;border-radius:8px;padding:6px 10px;font-size:16px}
-.here{font-size:15px;color:var(--aqua2);margin:6px 0}
-.say{font-size:20px;margin:12px 0;padding:14px 16px;background:#fbf3e3;border-radius:10px;border:1px solid #efe0c2}
+.dots i.on{background:var(--gold)}.dots i.cur{background:var(--terra)}
+.intro{font-style:italic;color:var(--ink2);margin:6px 0}
+.bonus{background:#fff6d8;border:1px solid #ecd48b;border-radius:8px;padding:5px 10px;font-size:15px;margin:6px 0}
+.say{font-size:19px;margin:10px 0;padding:12px 15px;background:#fbf3e3;border-radius:10px;border:1px solid #efe0c2}
 mark.kw{background:var(--gold2);color:#3a2117;padding:0 5px;border-radius:4px;font-weight:bold;text-transform:uppercase;letter-spacing:.03em}
-.q{font-weight:bold;font-size:20px;margin:14px 0 8px}
-.choices{display:grid;gap:10px}
-.choice{display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;background:#fff;border:2px solid var(--line);border-radius:12px;padding:11px 14px;font-size:18px;transition:border-color .1s,background .1s}
+.q{font-weight:bold;font-size:19px;margin:12px 0 8px}.q.big{font-size:22px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+@media(max-width:700px){.choices{grid-template-columns:1fr}}
+.choice{display:flex;align-items:center;gap:11px;text-align:left;cursor:pointer;background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px 13px;font-size:17px}
 .choice:hover:not([disabled]){border-color:var(--gold);background:#fffbef}
-.choice .lt{flex:none;width:30px;height:30px;border-radius:50%;background:var(--parch2);display:grid;place-items:center;font-weight:bold;font-size:15px}
-.choice.right{border-color:var(--good);background:var(--goodbg)}
-.choice.right .lt{background:var(--good);color:#fff}
-.choice.wrong{border-color:var(--bad);background:var(--badbg)}
-.choice.wrong .lt{background:var(--bad);color:#fff}
+.choice .lt{flex:none;width:28px;height:28px;border-radius:50%;background:var(--parch2);display:grid;place-items:center;font-weight:bold;font-size:14px}
+.choice.right{border-color:var(--good);background:var(--goodbg)}.choice.right .lt{background:var(--good);color:#fff}
+.choice.wrong{border-color:var(--bad);background:var(--badbg)}.choice.wrong .lt{background:var(--bad);color:#fff}
 .choice[disabled]{cursor:default}
-.tools{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
 .hintbox{background:#eef6f8;border:1px dashed var(--aqua);padding:8px 12px;border-radius:8px}
-.fb{margin-top:14px;padding:12px 16px;border-radius:12px;border:2px solid}
-.fb.good{border-color:var(--good);background:var(--goodbg)}
-.fb.bad{border-color:var(--bad);background:var(--badbg)}
-.fb p{margin:.35em 0}
-.verdict{font-weight:bold;font-size:20px}
-.reward{font-size:15px;font-weight:normal;color:var(--ink2);margin-left:8px}
-.ex{font-size:17px}
-.breakdown{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px 10px;font-size:16px}
-.fact{background:#f1e6cf;border-radius:10px;padding:10px 14px;margin-top:12px;font-size:16px}
-.clue{background:#fff;border:2px dashed var(--terra);border-radius:10px;padding:10px 14px;margin-top:12px}
-.token{font-size:60px;text-align:center;margin:6px 0}
-.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;align-items:start}
-@media (max-width:820px){.grid2{grid-template-columns:1fr}}
-.map{display:block;width:100%;height:auto}
-.pin{cursor:pointer}
-.pin:focus{outline:none}
-.pin .pc{fill:#fffaf0;stroke:#7a4a2a;stroke-width:3;transition:transform .1s}
-.pin:hover .pc,.pin:focus .pc{fill:#fff1c9;stroke:var(--terra)}
-.pin.done .pc{fill:#f6dc8c;stroke:var(--gold)}
-.pin.locked{cursor:not-allowed;opacity:.6}
-.pin .pl{font:bold 15px var(--serif);fill:#3a2117;text-anchor:middle;paint-order:stroke;stroke:#efdfbd;stroke-width:5px}
-.pin .pi{font-size:24px;text-anchor:middle}
-.crowd circle{fill:var(--aqua)}
-.crowd text{fill:#fff;font:bold 13px sans-serif;text-anchor:middle}
-.side h3{margin-top:4px}
-.prog{height:12px;background:var(--parch2);border-radius:999px;overflow:hidden;margin:6px 0 10px}
-.prog span{display:block;height:100%;background:var(--gold)}
-.cluelist{padding-left:20px;margin:6px 0;font-size:16px}
-.cluelist li{margin-bottom:6px}
-.news{font-size:15px;background:#eef6f8;border:1px solid #c6e0e6;border-radius:10px;padding:8px 12px;margin-top:10px}
-.news ul{margin:4px 0 0;padding-left:18px}
-.lb{font-size:16px;margin:4px 0;padding-left:22px}
-.def{font-size:20px;margin:12px 0;padding:12px 16px;background:#fbf3e3;border-radius:10px}
-.anvil{min-height:62px;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;background:#4a3427;border-radius:12px;padding:10px;margin:10px 0;color:#f6e7c8;font-size:26px;letter-spacing:.04em}
-.anvil .ph{font-size:16px;opacity:.6;font-style:italic;letter-spacing:0}
-.tiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:12px 0}
-.tile{cursor:pointer;border:none;border-radius:10px;padding:10px 16px;font-size:21px;font-weight:bold;box-shadow:0 3px 0 rgba(0,0,0,.2)}
-.tile.prefix{background:#d6e9f0;color:#16485a}
-.tile.root{background:#f6d58b;color:#4a2f06}
-.tile.suffix{background:#e3d6f0;color:#3c2259}
+.fb{margin-top:12px;padding:10px 15px;border-radius:12px;border:2px solid}
+.fb.good{border-color:var(--good);background:var(--goodbg)}.fb.bad{border-color:var(--bad);background:var(--badbg)}
+.fb p{margin:.3em 0}
+.verdict{font-weight:bold;font-size:19px}
+.reward{font-size:14px;font-weight:normal;color:var(--ink2);margin-left:8px}
+.ex{font-size:16px}
+.breakdown{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px 10px;font-size:15px}
+.fact{background:#f1e6cf;border-radius:10px;padding:9px 13px;margin-top:10px;font-size:16px}
+.clue{background:#fff;border:2px dashed var(--terra);border-radius:10px;padding:9px 13px;margin-top:10px}
+.token{font-size:52px;text-align:center;margin:2px 0}
+h3.center{margin:4px 0}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.row.left{justify-content:flex-start}
+.def{font-size:19px;margin:10px 0;padding:10px 15px;background:#fbf3e3;border-radius:10px}
+.anvil{min-height:56px;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;background:#4a3427;border-radius:12px;padding:9px;margin:8px 0;font-size:25px}
+.anvil .ph{font-size:15px;color:#e9d8b6;opacity:.7;font-style:italic}
+.tiles{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:10px 0}
+.tile{cursor:pointer;border:none;border-radius:10px;padding:9px 15px;font-size:20px;font-weight:bold;box-shadow:0 3px 0 rgba(0,0,0,.2)}
 .tile[disabled]{opacity:.3;cursor:default}
+.prefix{background:#d6e9f0;color:#16485a}.root{background:#f6d58b;color:#4a2f06}.suffix{background:#e3d6f0;color:#3c2259}
 .piece{border-radius:8px;padding:2px 10px}
-.piece.prefix{background:#d6e9f0;color:#16485a}
-.piece.root{background:#f6d58b;color:#4a2f06}
-.piece.suffix{background:#e3d6f0;color:#3c2259}
-.legend{display:flex;gap:10px;justify-content:center;font-size:14px;flex-wrap:wrap}
-.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.legend{display:flex;gap:10px;justify-content:center;font-size:14px}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
 .stat{background:var(--parch);border-radius:10px;padding:10px;text-align:center}
-.stat b{display:block;font-size:26px}
-.stat span{font-size:14px;color:var(--ink2)}
+.stat b{display:block;font-size:25px}.stat span{font-size:14px;color:var(--ink2)}
 .rank{font-size:30px;font-variant:small-caps;letter-spacing:.06em;color:var(--terra2);margin:4px 0}
-.modal{position:fixed;inset:0;z-index:50;background:rgba(40,25,15,.55);display:flex;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.prog{height:10px;background:var(--parch2);border-radius:999px;overflow:hidden;margin:8px 0}
+.prog span{display:block;height:100%;background:var(--gold)}
+/* modals */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(40,25,15,.55);display:flex;align-items:flex-start;justify-content:center;padding:60px 12px;overflow:auto}
 .modal .card{max-width:860px;width:100%}
-.codex{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
-.cx{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff}
-.cx b{font-size:20px;color:var(--terra2)}
-.cx .m{font-style:italic}
-.cx .w{font-size:14px;color:var(--ink2)}
-.cx.lock{background:var(--parch);color:#a8957a;text-align:center;display:grid;place-items:center;font-size:24px;min-height:90px}
+.codexgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:9px}
+.cx{border:1px solid var(--line);border-radius:10px;padding:7px 11px;background:#fff}
+.cx b{font-size:19px;color:var(--terra2)}.cx .m{font-style:italic}.cx .w{font-size:13px;color:var(--ink2)}.cx .review{color:var(--bad)}
+.cx.lock{background:var(--parch);color:#a8957a;text-align:center;display:grid;place-items:center;font-size:22px;min-height:80px}
+#mapov{position:fixed;inset:0;z-index:45;background:rgba(24,15,8,.6);display:flex;align-items:center;justify-content:center;padding:60px 14px 14px}
+#mapov .card{padding:12px;max-width:min(1100px,96vw);width:100%}
+#bigmap{width:100%;height:auto;display:block;border-radius:10px}
 .overlay{position:fixed;inset:0;z-index:60;background:rgba(30,18,10,.86);color:#fff4dd;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
 .overlay h2{font-size:44px}
-#toast{position:fixed;left:50%;top:104px;transform:translateX(-50%) translateY(-16px);opacity:0;visibility:hidden;pointer-events:none;z-index:70;background:#1d5f70;color:#fff;padding:12px 20px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);transition:transform .3s,opacity .3s,visibility .3s;max-width:92vw;font-size:18px}
-#toast.show{transform:translateX(-50%) translateY(0);opacity:1;visibility:visible}
-.qhead{display:flex;justify-content:space-between;align-items:center}
-.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-@media print{#hud,#meter,.noprint{display:none!important}body{background:#fff}.card{box-shadow:none}}
+#toast{position:fixed;left:50%;top:96px;transform:translateX(-50%) translateY(-14px);opacity:0;visibility:hidden;pointer-events:none;z-index:70;background:#1d5f70;color:#fff;padding:11px 19px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);transition:all .3s;max-width:92vw;font-size:17px}
+#toast.show{transform:translateX(-50%);opacity:1;visibility:visible}
+#loading{position:fixed;inset:0;z-index:80;background:#2f1d13;color:#f2d27a;display:grid;place-items:center;font-size:28px;font-variant:small-caps;letter-spacing:.1em}
+#touch #stick{position:fixed;left:24px;bottom:24px;z-index:22;width:120px;height:120px;border-radius:50%;background:rgba(255,250,240,.35);border:2px solid rgba(255,255,255,.6);touch-action:none}
+#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,250,240,.85)}
+#talkbtn{position:fixed;right:24px;bottom:40px;z-index:22;width:96px;height:96px;border-radius:50%;border:none;background:var(--gold);color:#fff;font-size:20px;font-weight:bold}
+@media (max-width:760px){#obj{top:auto;bottom:150px;max-width:62vw;font-size:14px}#mini{width:120px;height:120px}#newsbox{display:none!important}#meter{top:auto;bottom:8px}}
+@media (prefers-reduced-motion:reduce){#area,#toast{transition:none}}
 </style>
 </head>
 <body>
+<canvas id="c" tabindex="0"></canvas>
 <header id="hud"><div class="brand">🏛️ Roots of Rome</div><div class="hud-r" id="hudstats"></div></header>
 <div id="meter" class="hidden"><b>💧 Class Aqueduct</b><div class="bar"><span></span></div><span id="meterlbl"></span></div>
-<main id="app"></main>
+<div id="obj" class="hidden"><div class="arr"><div id="oarrow">▲</div><span id="odist"></span></div><div id="otext"></div></div>
+<canvas id="mini" width="180" height="180" class="hidden" data-act="map" title="Open the map (M)"></canvas>
+<div id="cross" class="hidden"></div>
+<div id="prompt" class="hidden"></div>
+<div id="area"></div>
+<div id="speech" class="hidden"></div>
+<div id="newsbox" class="hidden"></div>
+<div id="play" class="hidden"><div>🖱️ Click to explore Rome<small>Walk with <kbd>W A S D</kbd> · look with the mouse · <kbd>E</kbd> to talk · <kbd>Esc</kbd> frees the mouse</small></div></div>
+<div id="panel" class="hidden"><div id="phead"></div><div id="pbody"></div></div>
+<div id="screen" class="hidden"><div id="sbody"></div></div>
+<div id="mapov" class="hidden"><div class="card"><div class="qhead"><h2 style="margin:0 0 6px">🗺️ Map of Rome</h2><span id="maplegend" class="small"></span><button class="btn ghost small" data-act="closemap">✕ Close <kbd>M</kbd></button></div><canvas id="bigmap"></canvas></div></div>
 <div id="codex" class="modal hidden" data-act="closecodex"></div>
 <div id="pause" class="overlay hidden"><div><h2>⏸ Eyes on your teacher!</h2><p>The game is paused for a moment.</p></div></div>
 <div id="toast"></div>
-<script>
-"use strict";
-/* =====================================================================
-   GAME CONTENT — edit words, roles and story text here.
-   In story text, *word* marks the highlighted vocabulary word.
-   In each challenge, the FIRST answer in "a" is the correct one
-   (answers are shuffled on screen).
-   ===================================================================== */
-
-const ROOTS = {
-  aqua:  {root:"aqua",            meaning:"water",          words:["aquarium","aquatic","aquifer"]},
-  aud:   {root:"aud",             meaning:"hear",           words:["audience","audible","auditorium"]},
-  civ:   {root:"civ",             meaning:"citizen",        words:["civic","civilian","civilization"]},
-  cred:  {root:"cred",            meaning:"believe",        words:["credible","incredible","credit"]},
-  dict:  {root:"dict",            meaning:"say, speak",     words:["predict","dictate","verdict"]},
-  duct:  {root:"duc / duct",      meaning:"lead",           words:["conduct","educate","deduct"]},
-  fac:   {root:"fac / fact",      meaning:"make, do",       words:["factory","factor","manufacture"]},
-  ject:  {root:"ject",            meaning:"throw",          words:["eject","reject","projectile"]},
-  jud:   {root:"jud / jus",       meaning:"law, judge",     words:["judge","judicial","justice"]},
-  manu:  {root:"man / manu",      meaning:"hand",           words:["manual","manicure","manuscript"]},
-  mar:   {root:"mar",             meaning:"sea",            words:["marine","maritime","submarine"]},
-  mit:   {root:"mit / miss",      meaning:"send",           words:["transmit","mission","dismiss"]},
-  mort:  {root:"mort",            meaning:"death",          words:["mortal","immortal","mortality"]},
-  ped:   {root:"ped",             meaning:"foot",           words:["pedestrian","pedal","pedestal"]},
-  pop:   {root:"pop / pub",       meaning:"people",         words:["population","popular","public"]},
-  port:  {root:"port",            meaning:"carry",          words:["transport","portable","import"]},
-  rupt:  {root:"rupt",            meaning:"break",          words:["rupture","erupt","interrupt"]},
-  scrib: {root:"scrib / script",  meaning:"write",          words:["scribe","inscription","describe"]},
-  spect: {root:"spect",           meaning:"look, watch",    words:["spectator","inspect","spectacle"]},
-  struct:{root:"struct",          meaning:"build",          words:["structure","construct","instruct"]},
-  temp:  {root:"temp / tempor",   meaning:"time",           words:["temporary","contemporary","tempo"]},
-  terr:  {root:"terr / terra",    meaning:"earth, land",    words:["territory","terrain","terrace"]},
-  tract: {root:"tract",           meaning:"pull, drag",     words:["tractor","attract","subtract"]},
-  ven:   {root:"ven / vent",      meaning:"come",           words:["convene","event","intervene"]},
-  vid:   {root:"vid / vis",       meaning:"see",            words:["evidence","visible","vision"]},
-  voc:   {root:"voc / vok",       meaning:"voice, call",    words:["vocal","vocabulary","advocate"]}
-};
-/* Words that use two roots — kept out of the quiz so every quiz answer has exactly one right choice. */
-const QUIZ_SKIP = ["manuscript","manufacture"];
-
-const ROLES = {
-  senator:{title:"Senator", cls:"Patrician", icon:"🏛️", bonus:"curia",
-    intro:"You were born into one of Rome's oldest patrician families, and you sit in the Senate. This morning your household brings terrible news: every fountain in Rome has gone dry.",
-    goal:"Lead the Senate to a smart plan and find out who stopped the water.",
-    ending:"You stand in the Curia and explain exactly what happened. The Senate passes a new law to protect the aqueducts, and citizens cheer your name in the Forum.",
-    prologue:{name:"The Palatine Hill", icon:"🏡", art:"villa",
-      intro:"Morning light pours into your house on the Palatine Hill, the richest neighborhood in Rome. But the fountain in your courtyard is silent. Not a drop of water.",
-      ch:[
-        {w:"convene", r:"ven", say:"A messenger bursts into your atrium, out of breath. “Senator! The consuls ask every senator to *convene* at the Curia at once!”", q:"What are the consuls asking the senators to do?",
-         a:["Come together for a meeting","Write letters to their families","Carry water jars to the Forum","Stay home and watch from a window"],
-         ok:"You grab your toga and hurry out. You arrive just as the doors open, and the consuls nod at you with respect.", no:"You misunderstand and waste an hour. By the time you reach the Curia, the meeting has already started.",
-         ex:"VEN means “come.” Con- means “together,” so <b>convene</b> means “come together.”"},
-        {w:"verdict", r:"dict", say:"On the way, your old tutor walks beside you. “Remember,” he says, “a good senator listens to every side before giving a *verdict*.”", q:"What is a verdict?",
-         a:["A decision someone speaks out loud","A building made of stone","A road you travel on foot","A letter sent to a faraway city"],
-         ok:"You nod. Today you will listen carefully before you speak.", no:"Your tutor sighs and explains it again. You blush. A senator should know this word!",
-         ex:"DICT means “say” or “speak.” Ver- means “true,” so a <b>verdict</b> is a “true saying”: a decision spoken out loud."}
-      ]}},
-  merchant:{title:"Merchant", cls:"Equestrian", icon:"⚖️", bonus:"market",
-    intro:"You are an equestrian, a wealthy businessperson who trades goods all around the Mediterranean Sea. No water means no business, and no business means no money.",
-    goal:"Get Rome's trade moving again by finding out who stopped the water.",
-    ending:"With water flowing again, the dye works reopen and your ships sail for Gaul full of goods. Other merchants now come to you for advice.",
-    prologue:{name:"Warehouse by the Tiber", icon:"📦", art:"warehouse",
-      intro:"Your warehouse sits beside the Tiber River, stacked with jars of olive oil and rolls of cloth. Your business partner, Julia, is pacing back and forth.",
-      ch:[
-        {w:"export", r:"port", say:"“Without water, the dye workers can't color our cloth,” Julia says. “We'll have nothing to *export* to Gaul this month!”", q:"What is Julia worried about?",
-         a:["Having no goods to carry out of Rome to sell","Having no one to listen to her","Having no buildings to build","Having no time to rest"],
-         ok:"You agree. No water means no trade. You decide to find out what happened.", no:"Julia shakes her head. “No! *Export* means carrying goods OUT to sell. Pay attention, partner!”",
-         ex:"PORT means “carry.” Ex- means “out,” so <b>export</b> means “carry out”: sending goods out of a country to sell."},
-        {w:"attract", r:"tract", say:"“Until then,” Julia says, “hang that bright red cloth over our stall. It will *attract* buyers.”", q:"What will the bright cloth do?",
-         a:["Pull customers toward the stall","Throw customers out of the market","Break the stall apart","Send letters to customers"],
-         ok:"Soon a small crowd gathers to look. Even in a crisis, you are a smart merchant.", no:"You hide the cloth in a box. Julia groans. “It was supposed to draw people IN!”",
-         ex:"TRACT means “pull” or “drag.” At- means “toward,” so <b>attract</b> means “pull toward.”"}
-      ]}},
-  legionary:{title:"Legionary Soldier", cls:"Plebeian", icon:"🛡️", bonus:"forum",
-    intro:"You are a legionary, a citizen-soldier in Rome's army, home on leave from the frontier. With the water gone, the city is close to chaos, and soldiers are needed.",
-    goal:"Keep the peace and track down whoever stopped Rome's water.",
-    ending:"Your centurion salutes you in front of the whole cohort. You are named a guard of the aqueducts, an important new job.",
-    prologue:{name:"The City Gate", icon:"🚪", art:"gate",
-      intro:"Your centurion has called every soldier in the city to the gate. People are pushing and shoving over the last barrels of water.",
-      ch:[
-        {w:"projectile", r:"ject", say:"Your centurion points at the rooftops. “Thieves are up there. Keep your shield raised and watch for any *projectile*.”", q:"What should you watch for?",
-         a:["Objects thrown through the air","People calling out loudly","Crowds coming together","Footprints in the dirt"],
-         ok:"A clay pot sails off a roof and bounces off your shield. Good thing you understood!", no:"You stare at the ground. A clay pot sails off a roof and bonks your helmet. Ouch!",
-         ex:"JECT means “throw.” Pro- means “forward,” so a <b>projectile</b> is something thrown forward through the air."},
-        {w:"dismissed", r:"mit", say:"When the crowd calms down, the centurion turns to you. “Good work, soldier. You are *dismissed*. Go help the city find its water.”", q:"What does the centurion mean?",
-         a:["You are sent away and free to go","You must pull the soldiers back into line","You must build a new wall","You must believe everything he says"],
-         ok:"You salute and set off into the city.", no:"You stand frozen at attention. The centurion laughs. “I'm sending you AWAY, soldier. Go!”",
-         ex:"MIT/MISS means “send.” Dis- means “away,” so <b>dismiss</b> means “send away.”"}
-      ]}},
-  priest:{title:"Priest", cls:"Patrician", icon:"🔥", bonus:"temple",
-    intro:"You are a priest who leads ceremonies for Rome's gods. Like most Roman priests, you come from an important patrician family. Today, frightened people are coming to you for answers.",
-    goal:"Calm the people and discover the real reason the water stopped.",
-    ending:"You lead a thanksgiving ceremony at the Temple of Saturn as the fountains splash back to life. The people of Rome trust you more than ever.",
-    prologue:{name:"The Sacred Way", icon:"🛤️", art:"forum",
-      intro:"You walk along the Sacred Way, the oldest street in Rome, toward the temples of the Forum. Worried people crowd around you.",
-      ch:[
-        {w:"invoke", r:"voc", say:"An elderly priest grips your arm. “Before anything else, we must *invoke* the gods and ask for their help.”", q:"What do the priests do first?",
-         a:["Call out to the gods with their voices","Build a new statue of the gods","Carry the statues out of the city","Throw coins at the temple doors"],
-         ok:"Your voice rings out across the Forum. The crowd grows calm and hopeful.", no:"You start dragging a statue down the street. The old priest is horrified. “We CALL to the gods!”",
-         ex:"VOC/VOK means “voice” or “call.” In- means “on,” so <b>invoke</b> means “call on” someone for help."},
-        {w:"immortal", r:"mort", say:"“The gods are *immortal*,” the old priest says, “but we are not. Rome cannot wait forever for water. Go and help the people.”", q:"What does immortal mean?",
-         a:["Never dying","Never seen","Never heard","Never walking"],
-         ok:"You understand. People need help today, and you will find it.", no:"The old priest shakes his head. “Immortal means they never die, my friend.”",
-         ex:"MORT means “death.” Im- means “not,” so <b>immortal</b> means “not able to die.”"}
-      ]}},
-  scribe:{title:"Scribe", cls:"Plebeian (freedman)", icon:"✒️", bonus:"library",
-    intro:"You are a scribe who copies laws, letters and records by hand. You were once enslaved, but you earned your freedom, and now your neat handwriting earns you a living.",
-    goal:"Use records, maps and careful notes to solve the mystery of the missing water.",
-    ending:"Your report on the case is copied and stored in the records office. Scribes will read your words for years to come.",
-    prologue:{name:"The Records Office", icon:"🗄️", art:"tabularium",
-      intro:"You work in the Tabularium, Rome's records office, where laws and land records are kept. Your master, an old record-keeper named Tiro, waves you over.",
-      ch:[
-        {w:"manuscript", r:"manu", say:"Tiro hands you a dusty roll. “This *manuscript* was copied long ago. It shows every tunnel of the aqueduct.”", q:"What is a manuscript?",
-         a:["A document written by hand","A map carved in stone","A speech said out loud","A tool pulled by oxen"],
-         ok:"You unroll it carefully. The ink is faded, but you can read the tunnel routes.", no:"You look for a stone carving. Tiro taps the roll. “Written by HAND, my young scribe.”",
-         ex:"MANU means “hand,” and SCRIPT means “write.” A <b>manuscript</b> is something written by hand."},
-        {w:"credible", r:"cred", say:"A man rushes in shouting, “I saw someone digging near the aqueduct last night!” Tiro frowns and whispers to you, “Is he *credible*?”", q:"What is Tiro asking?",
-         a:["Can we believe him?","Can we hear him?","Can he walk there?","Can he write it down?"],
-         ok:"You question the man. His story checks out, so you write down every detail.", no:"You tell Tiro the man is very loud. Tiro sighs. “I asked if we can BELIEVE him.”",
-         ex:"CRED means “believe.” <b>Credible</b> means “able to be believed.”"}
-      ]}},
-  engineer:{title:"Aqueduct Engineer", cls:"Plebeian", icon:"📐", bonus:"baths",
-    intro:"You are an engineer who keeps Rome's aqueducts running. These stone channels carry fresh water for miles into the city using only gravity and a gentle downhill slope.",
-    goal:"Find where the water is being lost and get it flowing to Rome again.",
-    ending:"You oversee the repair yourself. When the first rush of water reaches the city, your crew lifts you onto their shoulders.",
-    prologue:{name:"The Aqueduct Arches", icon:"🌉", art:"aqueduct",
-      intro:"Outside the city, the great stone arches stretch across the valley. The water channel on top is nearly empty.",
-      ch:[
-        {w:"rupture", r:"rupt", say:"Your foreman, Gaius, shouts down from a ladder: “The pipe at the third arch is about to *rupture*! Hurry!”", q:"What should you do?",
-         a:["Brace the pipe before it breaks open","Carry buckets of stones to the top","Write the arch's name in your notes","Step back and watch the arch"],
-         ok:"You wedge timber against the pipe just in time. Gaius gives you a thumbs-up.", no:"While you hesitate, the pipe bursts and sprays mud everywhere. Gaius is not happy.",
-         ex:"RUPT means “break.” A <b>rupture</b> is a break or burst."},
-        {w:"inspect", r:"spect", say:"“That was only a small leak,” Gaius says. “The real problem is somewhere else. *Inspect* every arch between here and the city.”", q:"What does Gaius want you to do?",
-         a:["Look closely at every arch","Carry stones to every arch","Call out to every arch","Count the age of every arch"],
-         ok:"You start looking carefully. Your sharp eyes will be needed in the city.", no:"You start piling stones. Gaius groans. “LOOK at them, don't move them!”",
-         ex:"SPECT means “look.” In- means “into,” so <b>inspect</b> means “look into” something closely."}
-      ]}},
-  baker:{title:"Baker", cls:"Plebeian", icon:"🍞", bonus:"harbor",
-    intro:"You run a bakery in a crowded neighborhood of tall apartment buildings. Your ovens feed hundreds of families, but bread dough needs water.",
-    goal:"Get water back so the city has bread, and find out who took it.",
-    ending:"Your ovens roar again. The whole neighborhood lines up for fresh bread, and you hand out the first loaves for free.",
-    prologue:{name:"The Subura", icon:"🏘️", art:"subura",
-      intro:"Your bakery is in the Subura, a noisy neighborhood full of apartment blocks called insulae. Your neighbor Marcus leans over the counter.",
-      ch:[
-        {w:"transport", r:"port", say:"“The grain ships from Egypt reached Ostia,” Marcus says, “but we need wagons to *transport* the grain up the river road.”", q:"What do the wagons need to do?",
-         a:["Carry the grain across to Rome","Listen to the grain sellers","Break the grain into flour","Watch the grain from far away"],
-         ok:"You hire two wagons. At least the city will have grain when the water returns.", no:"Marcus looks confused. “No, friend. The wagons need to CARRY it here.”",
-         ex:"PORT means “carry.” Trans- means “across,” so <b>transport</b> means “carry across.”"},
-        {w:"manufacture", r:"fac", say:"Marcus sighs. “We could *manufacture* hundreds of loaves a day if we just had water.”", q:"What could the bakery do?",
-         a:["Make hundreds of loaves","Throw away hundreds of loaves","Watch hundreds of loaves","Send hundreds of loaves to sea"],
-         ok:"You roll up your sleeves. First, you need to find the water!", no:"Marcus shakes his head. “MAKE them, friend. We could MAKE them!”",
-         ex:"FAC/FACT means “make” or “do,” and MANU means “hand.” To <b>manufacture</b> first meant “to make by hand.”"}
-      ]}},
-  charioteer:{title:"Charioteer", cls:"Freedman", icon:"🐎", bonus:"colosseum",
-    intro:"You race chariots for the Greens, one of Rome's four racing teams. Many charioteers started out enslaved, like you, but winning races brought you freedom and fame.",
-    goal:"Use your fame to help the city and find out who stole the water.",
-    ending:"At the next race, the crowd at the Circus Maximus chants your name louder than ever: the charioteer who helped save Rome's water.",
-    prologue:{name:"The Circus Maximus", icon:"🏁", art:"circus",
-      intro:"At the Circus Maximus, Rome's giant racetrack, your horses stamp and snort. Their water troughs are empty.",
-      ch:[
-        {w:"audience", r:"aud", say:"Your trainer grins. “The *audience* at the next race could be 150,000 people! We need water for the horses and the fans.”", q:"What is the audience?",
-         a:["The people who listen and watch","The horses that pull your chariot","The track under your wheels","The prize money for the winner"],
-         ok:"You picture the roaring crowd. You can't let them down.", no:"Your trainer laughs. “The horses? No! The audience is the CROWD that hears and sees you!”",
-         ex:"AUD means “hear.” An <b>audience</b> is a group of people who listen (and watch)."},
-        {w:"pedestrian", r:"ped", say:"As you lead your horses out, someone yells, “Stop! There's a *pedestrian* on the track!”", q:"Who is on the track?",
-         a:["A person walking on foot","A sailor from the sea","A judge from the court","A speaker giving a speech"],
-         ok:"You pull the reins and stop safely. The walker waves a thank-you.", no:"You look around for a judge and almost run over a walker! You stop just in time.",
-         ex:"PED means “foot.” A <b>pedestrian</b> is a person traveling on foot."}
-      ]}}
-};
-
-const LOCS = {
-  forum:{name:"The Forum", icon:"🏛️", art:"forum",
-    intro:"The Forum is the heart of Rome, a busy square of temples, shops and speakers' platforms. Today it is packed with thirsty, worried people.",
-    fact:"The speakers' platform in the Forum was called the Rostra. It was decorated with the bronze prows (rostra) of enemy ships captured in battle.",
-    clue:"A citizen whispers that a farmer from the hills has been bragging about his “free water.”",
-    ch:[
-      {w:"contradicts", r:"dict", say:"Two citizens are arguing. One says the water will be back tomorrow. The other *contradicts* him.", q:"What did the second citizen do?",
-       a:["Said the opposite of what the first one said","Walked away on foot","Pulled him closer","Wrote him a letter"],
-       ok:"You step between them and calmly ask what they know. They both start talking at once.", no:"You wait for a letter, but no one is writing anything. The argument gets louder.",
-       ex:"DICT means “say.” Contra- means “against,” so <b>contradict</b> means “say against”: to say the opposite."},
-      {w:"civic", r:"civ", say:"A magistrate climbs onto the Rostra. “It is your *civic* duty to save water! Every one of you must help!”", q:"Who is the magistrate talking to?",
-       a:["The citizens of Rome","Sailors out at sea","The gods in the temples","The horses in the stables"],
-       ok:"The crowd nods. Citizens begin sharing water with their neighbors.", no:"You look around for sailors. The person next to you whispers, “He means US, the citizens!”",
-       ex:"CIV means “citizen.” <b>Civic</b> means having to do with citizens and their city."},
-      {w:"vocal", r:"voc", say:"The crowd grows more and more *vocal*, demanding that the Senate do something.", q:"What is the crowd doing?",
-       a:["Using their voices loudly","Building a wall","Staring at the sky","Walking home quietly"],
-       ok:"You raise your hand and promise help is on the way. Slowly, the shouting fades.", no:"You expected quiet, but the noise is deafening!",
-       ex:"VOC means “voice.” <b>Vocal</b> means using your voice, often loudly."}
-    ]},
-  curia:{name:"The Senate House", icon:"⚖️", art:"curia",
-    intro:"Inside the Curia, the Senate House, senators in white togas sit on long benches. Today's meeting is about one thing: water.",
-    fact:"The Curia Julia was finished under Emperor Augustus in 29 BCE. The building still stands in Rome today.",
-    clue:"A senator admits that the water inspectors haven't checked the hill country in months.",
-    ch:[
-      {w:"intervene", r:"ven", say:"Two senators argue so loudly that the consul has to *intervene*.", q:"What does the consul do?",
-       a:["Comes between them to stop the argument","Sends them both to sea","Writes a poem about them","Carries them out of the room"],
-       ok:"The consul steps between them, and the room finally quiets down.", no:"You wait for a poem, but the consul simply steps in between the two senators.",
-       ex:"VEN means “come.” Inter- means “between,” so <b>intervene</b> means “come between.”"},
-      {w:"judicial", r:"jud", say:"An old senator stands up. “Whoever stopped our water must face a *judicial* trial!”", q:"What kind of trial does he want?",
-       a:["A trial run by judges and the law","A trial held out at sea","A chariot race","A trial with no one watching"],
-       ok:"Senators bang their benches in agreement. The law will be followed.", no:"A chariot race? The senators stare at you. He wants a trial by JUDGES under the law.",
-       ex:"JUD/JUS means “law” or “judge.” <b>Judicial</b> means having to do with judges and courts."},
-      {w:"temporary", r:"temp", say:"The Senate votes for a *temporary* plan: water carriers will bring water from wells until the aqueduct is fixed.", q:"How long will the plan last?",
-       a:["Only for a short time","Forever","Only on dry land","As long as people shout for it"],
-       ok:"Good. The plan buys Rome some time while you search for the real problem.", no:"Forever? No. It is just a short-term fix until the aqueduct works again.",
-       ex:"TEMP/TEMPOR means “time.” <b>Temporary</b> means lasting only a short time."}
-    ]},
-  market:{name:"Trajan's Market", icon:"🛒", art:"market",
-    intro:"Trajan's Market curves up the hillside in levels of brick shops. Sellers shout prices for fish, spices, olive oil and cloth.",
-    fact:"Trajan's Market was built around 100–110 CE. You can still walk through its shops in Rome today.",
-    clue:"A fruit seller says one farm in the hills still has bright green crops, while every other farm is dry.",
-    ch:[
-      {w:"imported", r:"port", say:"A spice seller complains, “My pepper is *imported* from India. With the water gone, no one is buying!”", q:"Where did the pepper come from?",
-       a:["It was carried into Rome from far away","It was grown in Rome's own soil","It was made by hand in Rome","It was thrown overboard by sailors"],
-       ok:"You realize the crisis is hurting traders from all over the world.", no:"The seller frowns. “Grown here? No! Pepper is CARRIED IN from India!”",
-       ex:"PORT means “carry.” Im- means “in,” so <b>import</b> means “carry in.”"},
-      {w:"subtract", r:"tract", say:"You buy a loaf of bread. “If you *subtract* the tax,” the seller says, “you owe me two coins.”", q:"What do you do with the tax?",
-       a:["Take it away from the total","Add it twice","Say it out loud","Send it by letter"],
-       ok:"You pay the right amount. The seller winks. You're good at math.", no:"You pay too much! The seller happily keeps the extra coins.",
-       ex:"TRACT means “pull” or “drag.” Sub- means “under” or “away,” so <b>subtract</b> means “pull away”: take away."},
-      {w:"manual", r:"manu", say:"Behind the stalls, a worker grinds grain in a *manual* mill. The water mills on the Janiculum Hill have stopped turning.", q:"How is this mill being powered?",
-       a:["By hand","By foot","By the sea","By the sun"],
-       ok:"You watch the worker turn the handle. It's hard work. The city needs its water back!", no:"You look for someone pedaling with their feet. Nope. The worker is turning a handle by HAND.",
-       ex:"MANU means “hand.” <b>Manual</b> means done by hand."}
-    ]},
-  colosseum:{name:"The Colosseum", icon:"🏟️", art:"colosseum",
-    intro:"The Colosseum towers four stories over the city. Workers are getting ready for tomorrow's games, but without water the crowd will be miserable.",
-    fact:"The Colosseum (also called the Flavian Amphitheater) opened in 80 CE and could hold about 50,000 spectators.",
-    clue:"A worker saw wagons full of lead pipes leaving the city at night, heading for the hills.",
-    ch:[
-      {w:"spectators", r:"spect", say:"The manager wipes his forehead. “Fifty thousand *spectators* will be thirsty tomorrow!”", q:"Who are the spectators?",
-       a:["The people who watch the show","The workers who build the arena","The people who carry water","The scribes who write the program"],
-       ok:"You promise to help find water before the crowd arrives.", no:"The manager shakes his head. “The CROWD, the people who WATCH!”",
-       ex:"SPECT means “look” or “watch.” A <b>spectator</b> is a person who watches."},
-      {w:"ejects", r:"ject", say:"A guard *ejects* a troublemaker who climbed the wall to steal a water jar.", q:"What happens to the troublemaker?",
-       a:["He is thrown out","He is invited inside","He is given a seat to watch","He is taught to read"],
-       ok:"Out he goes! You notice his boots are covered in mud from the hill country.", no:"No seat for him. The guard tosses him OUT.",
-       ex:"JECT means “throw.” E- (ex-) means “out,” so <b>eject</b> means “throw out.”"},
-      {w:"construct", r:"struct", say:"Sailors from the navy *construct* a giant awning called the velarium to shade the crowd.", q:"What are the sailors doing?",
-       a:["Building the awning","Breaking the awning","Talking about the awning","Selling the awning"],
-       ok:"You watch them build it, rope by rope. Teamwork like that could fix the aqueduct too!", no:"Breaking it? No. The sailors are BUILDING it.",
-       ex:"STRUCT means “build.” Con- means “together,” so <b>construct</b> means “build by putting parts together.”"}
-    ]},
-  baths:{name:"Baths of Trajan", icon:"♨️", art:"baths",
-    intro:"The Baths of Trajan are usually full of steam, chatter and splashing. Today the pools are empty and the bathers are grumpy.",
-    fact:"Roman baths had a cold pool (frigidarium), a warm room (tepidarium) and a hot room (caldarium), heated by fires under the floor.",
-    clue:"Muddy footprints by the furnace lead out the east gate, toward the hills.",
-    ch:[
-      {w:"aquatic", r:"aqua", say:"The bath manager sighs. “No *aquatic* exercise today. The swimming pool is bone dry.”", q:"What kind of exercise is cancelled?",
-       a:["Exercise in the water","Running on land","Lifting weights by hand","Singing exercises"],
-       ok:"You nod. Without water, the baths are useless.", no:"The manager points at the empty pool. “Exercise in the WATER, friend.”",
-       ex:"AQUA means “water.” <b>Aquatic</b> means living or happening in water."},
-      {w:"conducts", r:"duct", say:"An engineer points to a cracked pipe. “This pipe *conducts* water from the aqueduct to the hot pools.”", q:"What does the pipe do?",
-       a:["Leads water from one place to another","Throws water at bathers","Listens for leaks","Holds water for a short time"],
-       ok:"You trace the pipe. It's empty. The problem must be farther up the line.", no:"The engineer frowns. “It LEADS the water. It doesn't throw it!”",
-       ex:"DUC/DUCT means “lead.” Con- means “with,” so <b>conduct</b> means “lead along.”"},
-      {w:"evidence", r:"vid", say:"Near the furnace, you find *evidence*: muddy footprints and a broken shovel.", q:"What is evidence?",
-       a:["Things you can see that show what happened","Sounds you hear in the night","A story someone made up","Something you believe without proof"],
-       ok:"You study the footprints. They lead east, toward the hills.", no:"You ignore the footprints. Luckily, a bath worker points them out to you.",
-       ex:"VID/VIS means “see.” <b>Evidence</b> is something you can see that shows what happened."}
-    ]},
-  temple:{name:"Temple of Saturn", icon:"🏺", art:"temple",
-    intro:"Tall columns rise in front of the Temple of Saturn. Deep inside, guarded rooms hold Rome's treasury.",
-    fact:"The Temple of Saturn held Rome's state treasury, called the aerarium. Eight of its columns still stand in the Forum today.",
-    clue:"Treasury records show a farmer from the hills recently bought a huge amount of lead pipe.",
-    ch:[
-      {w:"credit", r:"cred", say:"The treasurer says, “The bankers will give Rome *credit* to pay for repairs.”", q:"Why would the bankers do that?",
-       a:["They believe Rome will pay them back","They are afraid of the army","They want to see the temple","They were told to by a priest"],
-       ok:"Now there's money for repairs. You just need to find what's broken.", no:"The treasurer chuckles. “No. They lend money because they BELIEVE we'll pay it back.”",
-       ex:"CRED means “believe.” <b>Credit</b> is trust that someone will pay later."},
-      {w:"population", r:"pop", say:"The treasurer looks worried. “Rome's *population* is about one million. That's a lot of thirsty people.”", q:"What is a city's population?",
-       a:["The number of people who live there","The number of buildings","The number of ships","The amount of land"],
-       ok:"One million people! You had better hurry.", no:"Buildings? No. Population means PEOPLE.",
-       ex:"POP means “people.” <b>Population</b> is the number of people living in a place."},
-      {w:"transmit", r:"mit", say:"A priest hands you a sealed tablet. “*Transmit* this message to the engineers at the aqueduct. It's urgent!”", q:"What should you do with the message?",
-       a:["Send it across the city to them","Read it aloud in the temple","Break the seal and keep it","Build it into a wall"],
-       ok:"You find a fast messenger and send it right away.", no:"You start reading it out loud. The priest snatches it back. “SEND it, don't read it!”",
-       ex:"MIT/MISS means “send.” Trans- means “across,” so <b>transmit</b> means “send across.”"}
-    ]},
-  harbor:{name:"Harbor at Ostia", icon:"⚓", art:"harbor",
-    intro:"At Ostia, where the Tiber River meets the sea, ships unload grain, olive oil and wine from all over the empire.",
-    fact:"Emperor Trajan built a huge six-sided harbor near Ostia. Grain ships from Egypt sailed here to feed the city of Rome.",
-    clue:"A sailor says the river looks strangely low next to one farm near the Anio River, up in the hills.",
-    ch:[
-      {w:"maritime", r:"mar", say:"The harbor master spreads his arms. “Ostia is a *maritime* city. Everything here depends on ships.”", q:"What is a maritime city connected to?",
-       a:["The sea","The mountains","The gods","The army"],
-       ok:"You look out at hundreds of sails. Ostia lives by the sea.", no:"Mountains? The harbor master points at the waves. “The SEA!”",
-       ex:"MAR means “sea.” <b>Maritime</b> means having to do with the sea."},
-      {w:"terrain", r:"terr", say:"A cart driver loading grain grumbles, “The road to Rome crosses rough *terrain*.”", q:"What is rough?",
-       a:["The land","The water","The weather","The people"],
-       ok:"You thank him and promise to watch your step.", no:"The driver points at the bumpy ground. “The LAND, friend!”",
-       ex:"TERR/TERRA means “earth” or “land.” <b>Terrain</b> is the land and its shape."},
-      {w:"eruption", r:"rupt", say:"An old sailor tells you about the *eruption* of Mount Vesuvius, which buried the town of Pompeii in 79 CE.", q:"What happened to the volcano?",
-       a:["It burst open and exploded","It was built by workers","It was carried away","It fell asleep forever"],
-       ok:"You shiver. Nature can be terrifying.", no:"The sailor shakes his head. “It BROKE OPEN! It exploded!”",
-       ex:"RUPT means “break.” E- means “out,” so an <b>eruption</b> is a “breaking out,” like a volcano exploding."}
-    ]},
-  library:{name:"The Library", icon:"📜", art:"library",
-    intro:"In Trajan's Forum stands a great library with two halls: one for Latin scrolls and one for Greek scrolls.",
-    fact:"Trajan's Column stands between the two library halls. Its carvings spiral about 190 meters around it and tell the story of Trajan's wars in Dacia.",
-    clue:"An old map shows a farm right beside the aqueduct channel, near the Anio River.",
-    ch:[
-      {w:"inscription", r:"scrib", say:"On the base of Trajan's Column is an *inscription* honoring the emperor.", q:"What is an inscription?",
-       a:["Words written or carved into something","A picture made of tiles","A speech given out loud","A statue of a person"],
-       ok:"You read the carved letters. Romans loved writing on stone!", no:"A speech? Look closer. Words are CARVED into the stone.",
-       ex:"SCRIB/SCRIPT means “write.” In- means “on” or “into,” so an <b>inscription</b> is writing on something."},
-      {w:"visible", r:"vid", say:"The librarian unrolls a map. “See this spot? The problem is not *visible* from the road.”", q:"What does the librarian mean?",
-       a:["You can't see it from the road","You can't hear it from the road","You can't walk there","You can't believe it"],
-       ok:"You'll have to leave the road to find it. Good to know!", no:"The librarian taps the map. “You can't SEE it from the road!”",
-       ex:"VID/VIS means “see.” <b>Visible</b> means able to be seen."},
-      {w:"audible", r:"aud", say:"The librarian whispers, “Please keep your voice barely *audible* in here.”", q:"How loud should you be?",
-       a:["Just loud enough to be heard","Totally silent","Loud enough to call across the city","As loud as a chariot race"],
-       ok:"You whisper your thanks. The librarian smiles.", no:"Too loud! A dozen readers glare at you. Shhh!",
-       ex:"AUD means “hear.” <b>Audible</b> means able to be heard."}
-    ]}
-};
-
-const FINALE = {name:"The Aqueduct Source", icon:"⛰️", art:"aqueduct",
-  intro:"Following your clues, you travel east into the hills, where the aqueduct takes its water from the Anio River. Beside the channel is a farm with fields that are strangely green…",
-  fact:"Around 97 CE, Rome's water commissioner, Frontinus, wrote that people secretly tapped the aqueducts with illegal pipes to steal water. Roman pipes were made of lead, which in Latin is <i>plumbum</i>. That's where we get the word <b>plumbing</b>!",
-  ch:[
-    {w:"obstruction", r:"struct", say:"Inside the channel, someone has piled up stones and boards: an *obstruction* that blocks most of the water.", q:"What did someone do to the channel?",
-     a:["Built something to block the water","Looked at it closely","Sent a letter to it","Walked across it on foot"],
-     ok:"You and your crew tear down the blockage. Water begins to move again!", no:"You stare at the channel, confused, then realize someone BUILT a wall of junk to block the water.",
-     ex:"STRUCT means “build.” Ob- means “against,” so an <b>obstruction</b> is something built in the way: a blockage."},
-    {w:"retract", r:"tract", say:"You catch the farmer next to a secret lead pipe that steals water from the channel. He panics: “I'll *retract* my pipe right now! Please!”", q:"What will the farmer do?",
-     a:["Pull his pipe back out","Throw his pipe at you","Build a bigger pipe","Write a letter about his pipe"],
-     ok:"He yanks the illegal pipe out. The judges in Rome will decide his punishment.", no:"You duck, but he isn't throwing it. He's PULLING it back out.",
-     ex:"TRACT means “pull.” Re- means “back,” so <b>retract</b> means “pull back.”"},
-    {w:"aqueduct", r:"duct", say:"Water rushes down the channel toward Rome. Now you finally understand the word *aqueduct* itself.", q:"What does “aqueduct” literally mean?",
-     a:["Water-leader","Water-breaker","Water-watcher","Water-writer"],
-     ok:"Yes! An aqueduct leads water, and now it leads water to Rome again!", no:"Think about the two roots: AQUA (water) + DUCT (lead). It's a water-LEADER!",
-     ex:"AQUA means “water” and DUCT means “lead.” An <b>aqueduct</b> is a channel that leads water."}
-  ]};
-
-/* Word Forge: p = parts in order, d = meaning, g = what each part means */
-const FORGE = [
-  {p:["im","port"], d:"to carry goods into a country", g:["im = in","port = carry"]},
-  {p:["ex","port"], d:"to carry goods out of a country", g:["ex = out","port = carry"]},
-  {p:["trans","port"], d:"to carry from one place across to another", g:["trans = across","port = carry"]},
-  {p:["port","able"], d:"able to be carried", g:["port = carry","able = able to be"]},
-  {p:["re","port"], d:"to carry news back to someone", g:["re = back","port = carry"]},
-  {p:["re","ject"], d:"to throw back; to refuse", g:["re = back","ject = throw"]},
-  {p:["e","ject"], d:"to throw out", g:["e = out","ject = throw"]},
-  {p:["pro","ject","or"], d:"a machine that throws a picture forward onto a screen", g:["pro = forward","ject = throw","or = thing that does"]},
-  {p:["inter","rupt"], d:"to break in while someone is talking", g:["inter = between","rupt = break"]},
-  {p:["e","rupt"], d:"to break out or burst out", g:["e = out","rupt = break"]},
-  {p:["pre","dict"], d:"to say something before it happens", g:["pre = before","dict = say"]},
-  {p:["contra","dict"], d:"to speak against; to say the opposite", g:["contra = against","dict = say"]},
-  {p:["in","spect"], d:"to look into something carefully", g:["in = into","spect = look"]},
-  {p:["spect","ator"], d:"a person who watches", g:["spect = watch","ator = person who"]},
-  {p:["con","struct"], d:"to build by putting parts together", g:["con = together","struct = build"]},
-  {p:["struct","ure"], d:"something that has been built", g:["struct = build","ure = result of"]},
-  {p:["at","tract"], d:"to pull toward", g:["at = toward","tract = pull"]},
-  {p:["sub","tract"], d:"to pull away; to take away in math", g:["sub = under, away","tract = pull"]},
-  {p:["re","tract"], d:"to pull back", g:["re = back","tract = pull"]},
-  {p:["trans","mit"], d:"to send across", g:["trans = across","mit = send"]},
-  {p:["dis","miss"], d:"to send away", g:["dis = away","miss = send"]},
-  {p:["in","vis","ible"], d:"not able to be seen", g:["in = not","vis = see","ible = able to be"]},
-  {p:["e","vid","ence"], d:"something you can see that shows what happened", g:["e = out","vid = see","ence = thing that"]},
-  {p:["aud","ible"], d:"able to be heard", g:["aud = hear","ible = able to be"]},
-  {p:["in","cred","ible"], d:"not able to be believed", g:["in = not","cred = believe","ible = able to be"]},
-  {p:["inter","vene"], d:"to come between", g:["inter = between","vene = come"]},
-  {p:["sub","mar","ine"], d:"a ship that travels under the sea", g:["sub = under","mar = sea","ine = having to do with"]},
-  {p:["in","script","ion"], d:"words written or carved into something", g:["in = on","script = write","ion = thing"]},
-  {p:["im","mort","al"], d:"not able to die", g:["im = not","mort = death","al = having to do with"]},
-  {p:["con","duct","or"], d:"a person who leads a group of musicians", g:["con = with","duct = lead","or = person who"]},
-  {p:["ped","al"], d:"a lever you push with your foot", g:["ped = foot","al = having to do with"]},
-  {p:["voc","al"], d:"having to do with the voice", g:["voc = voice","al = having to do with"]},
-  {p:["fact","ory"], d:"a building where things are made", g:["fact = make","ory = place for"]},
-  {p:["civ","ic"], d:"having to do with citizens", g:["civ = citizen","ic = having to do with"]}
-];
-const PREFIXES = ["im","ex","trans","re","e","pro","inter","pre","contra","in","con","sub","at","dis"];
-const SUFFIXES = ["able","ible","or","ator","ure","ence","ine","ion","al","ory","ic"];
-
-const RANKS = [
-  {min:.85, title:"Hero of Rome",       msg:"Your knowledge of Latin roots saved the city. Rome will remember your name!"},
-  {min:.65, title:"Honored Citizen",    msg:"You read the signs well and helped save the city. Rome is grateful!"},
-  {min:.45, title:"Rising Citizen",     msg:"You helped save Rome, though a few words tripped you up. Review your Codex and you'll be a hero next time."},
-  {min:0,   title:"Apprentice of Rome", msg:"Rome survived, but you missed many clues hidden in the words. Study the roots in your Codex and try again!"}
-];
-
-/* =====================================================================
-   ENGINE
-   ===================================================================== */
-const KEY = "rootsOfRome.v1";
-const $ = s => document.querySelector(s);
-let S = null;            // player state
-let online = false;      // class server reachable?
-let srv = {water:0, milestone:0, feed:[], here:[], crowd:{}, leaderboard:null, paused:false, quizNow:false, ended:false, need:5};
-let syncTimer = null, outbox = [], toastTimer = null, spinTimer = null;
-
-function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
-function hl(s){return esc(s).replace(/\*(.+?)\*/g,'<mark class="kw">$1</mark>');}
-function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function pick(a){return a[Math.floor(Math.random()*a.length)];}
-function store(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
-function loadStore(){try{return JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){return null;}}
-function clearStore(){try{localStorage.removeItem(KEY);}catch(e){}}
-function needN(){return S && !S.practice ? (srv.need||5) : 5;}
-function rootCount(){return Object.keys(S.roots).length;}
-function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),4200);}
-function toTop(){window.scrollTo({top:0,behavior:"smooth"});}
-
-/* ---------- server connection ---------- */
-async function api(path, body){
-  const r = await fetch(path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
-  let j={}; try{j=await r.json();}catch(e){}
-  if(!r.ok){const err=new Error(j.error||("Error "+r.status)); err.status=r.status; throw err;}
-  return j;
-}
-async function ping(){
-  try{
-    const c=new AbortController(); const t=setTimeout(()=>c.abort(),7000);
-    const r=await fetch("/api/ping",{signal:c.signal}); clearTimeout(t);
-    const j=await r.json(); return !!(j && j.game==="roots-of-rome");
-  }catch(e){return false;}
-}
-function emit(ev){ if(!online||!S||S.practice) return; outbox.push(ev); schedule(250); }
-function schedule(ms){ clearTimeout(syncTimer); syncTimer=setTimeout(sync,ms); }
-async function sync(){
-  if(!online||!S||S.practice) return;
-  const events=outbox.splice(0);
-  try{
-    const j=await api("/api/progress",{code:S.code,id:S.id,state:S,events});
-    applyServer(j);
-  }catch(e){
-    outbox=events.concat(outbox).slice(-60);
-  }
-  schedule(4000);
-}
-function applyServer(j){
-  const wasPaused=srv.paused;
-  srv=Object.assign(srv,j);
-  renderMeter();
-  if(j.milestone>(S.seenMs||0)){ const m=MILESTONES[j.milestone]; if(m) toast(m); S.seenMs=j.milestone; store(); }
-  $("#pause").classList.toggle("hidden",!srv.paused);
-  if(srv.ended && S.phase!=="results"){ toast("Your teacher has ended the game."); finishGame(); return; }
-  if(srv.quizNow && !["quiz","results"].includes(S.phase)){ toast("Your teacher is sending everyone to the Final Exam!"); startQuiz(); return; }
-  if(S.phase==="map") refreshMapLive();
-  if(["prologue","loc","finale"].includes(S.phase)) refreshHere();
-  if(wasPaused && !srv.paused) toast("Back to the game!");
-}
-const MILESTONES = {
-  1:"💧 Class Aqueduct 25%! Water trickles back into the Forum fountains.",
-  2:"💧 Class Aqueduct 50%! The Baths of Trajan are filling up again.",
-  3:"💧 Class Aqueduct 75%! Water reaches the bakeries and homes of the Subura.",
-  4:"🌊 Class Aqueduct 100%! The aqueduct is full. Your class saved Rome!"
-};
-
-/* ---------- state ---------- */
-function newState(name, role, extra){
-  return Object.assign({v:1,name,role,practice:true,code:null,id:null,period:"Practice",
-    phase:"role",loc:null,step:0,answered:null,order:null,hintShown:false,revealed:false,
-    denarii:20,fama:0,correct:0,attempts:0,hints:0,tesserae:[],clues:[],roots:{},missed:{},
-    rightR:{},forge:null,forgeWords:[],forgeRight:0,forgeTries:0,quiz:null,finished:false,seenMs:0,started:Date.now()},extra||{});
-}
-function go(phase, loc){
-  S.phase=phase; if(loc!==undefined) S.loc=loc;
-  S.step=0; S.answered=null; S.order=null; S.hintShown=false;
-  store(); emit({t:"go",phase,loc:S.loc}); render(); toTop();
-}
-
-/* ---------- rendering ---------- */
-function render(){
-  renderHUD(); renderMeter();
-  if(!S) return viewJoin();
-  switch(S.phase){
-    case "role": return viewRole();
-    case "prologue": case "loc": case "finale": return viewScene();
-    case "map": return viewMap();
-    case "forge": return viewForge();
-    case "ending": return viewEnding();
-    case "quiz": return viewQuiz();
-    case "results": return viewResults();
-    default: S.phase="map"; return viewMap();
-  }
-}
-function renderHUD(){
-  const el=$("#hudstats");
-  if(!S||!S.revealed){el.innerHTML="";return;}
-  const R=ROLES[S.role];
-  el.innerHTML=`<span class="chip">${R.icon} ${esc(S.name)} · ${R.title}</span>
-    <span class="chip" title="Denarii (coins)">🪙 ${S.denarii}</span>
-    <span class="chip" title="Fama (fame)">⭐ ${S.fama}</span>
-    <span class="chip" title="Tesserae collected">🧩 ${S.tesserae.length}/${needN()}</span>
-    <button class="chip btnchip" data-act="codex">📜 Codex ${rootCount()}/26</button>`;
-}
-function renderMeter(){
-  const m=$("#meter");
-  if(!S||S.practice||!online){m.classList.add("hidden");return;}
-  m.classList.remove("hidden");
-  m.querySelector(".bar span").style.width=Math.min(100,srv.water||0)+"%";
-  $("#meterlbl").textContent=(srv.water||0)+"% full · every right answer in your class adds water";
-}
-function newsHTML(){
-  if(!online||S.practice||!srv.feed||!srv.feed.length) return "";
-  return `<div class="news"><b>📣 Rome News</b><ul>${srv.feed.slice(-4).reverse().map(f=>`<li>${esc(f.msg)}</li>`).join("")}</ul></div>`;
-}
-function hereHTML(){
-  if(!online||S.practice||!srv.here||!srv.here.length) return `<p class="here" id="here"></p>`;
-  return `<p class="here" id="here">👥 Also here: ${esc(srv.here.join(", "))}</p>`;
-}
-function refreshHere(){ const h=$("#here"); if(h) h.outerHTML=hereHTML(); }
-
-/* ---------- join ---------- */
-function viewJoin(msg){
-  const qs=new URLSearchParams(location.search); const code=(qs.get("code")||"").toUpperCase();
-  $("#app").innerHTML=`
-  <section class="hero">${art("forum")}<div class="hero-title"><h1>Roots of Rome</h1><p>A Latin root word adventure</p></div></section>
-  <div class="card pad" style="max-width:560px;margin:0 auto">
-    ${msg?`<p class="notice">${esc(msg)}</p>`:""}
-    ${online?`
-      <h2>Join your class</h2>
-      <label>Class code<input id="jcode" maxlength="6" autocomplete="off" placeholder="ABCD" value="${esc(code)}" style="text-transform:uppercase;letter-spacing:.2em"></label>
-      <label>Your name<input id="jname" maxlength="24" autocomplete="off" placeholder="First name + last initial"></label>
-      <button class="btn big" data-act="join">Enter Rome →</button>
-      <p class="small" style="margin-top:16px">No code? <a href="#" data-act="practice">Practice on your own</a> (your teacher won't see this score).</p>`
-    :`
-      <h2>Practice mode</h2>
-      <p class="small">No class server was found, so the game runs on its own. Your results stay on this computer.</p>
-      <label>Your name<input id="jname" maxlength="24" autocomplete="off" placeholder="Your name"></label>
-      <button class="btn big" data-act="practice">Start →</button>`}
-    <p class="small" style="margin-top:18px">You'll be given a random role in ancient Rome. Every choice depends on knowing what a Latin root means.</p>
-  </div>`;
-  const f=$("#jcode")&&!code?$("#jcode"):$("#jname"); if(f) f.focus();
-}
-async function doJoin(){
-  const code=($("#jcode").value||"").trim().toUpperCase(); const name=($("#jname").value||"").trim();
-  if(!code||!name){toast("Type your class code and your name.");return;}
-  try{
-    const j=await api("/api/join",{code,name});
-    if(j.state && j.state.role){ S=j.state; S.id=j.id; S.code=j.code; S.period=j.period; S.practice=false; }
-    else S=newState(j.name,j.role,{practice:false,code:j.code,id:j.id,period:j.period});
-    srv.need=j.need||5; store(); render(); sync();
-  }catch(e){toast(e.message||"Could not join. Check the code.");}
-}
-function doPractice(){
-  const n=$("#jname"); const name=(n&&n.value.trim())||"Traveler";
-  S=newState(name,pick(Object.keys(ROLES))); store(); render();
-}
-
-/* ---------- role reveal ---------- */
-function viewRole(){
-  const R=ROLES[S.role];
-  $("#app").innerHTML=`<div class="card pad center" style="max-width:640px;margin:0 auto">
-    <p class="eyebrow">${S.revealed?"Your role":"Fortuna is choosing your role…"}</p>
-    <div class="role-icon" id="ricon">${R.icon}</div><h2 id="rtitle">${R.title}</h2><p class="cls" id="rcls">Social class: ${R.cls}</p>
-    <div id="rbody" class="${S.revealed?"":"hidden"}">
-      <p style="text-align:left">${esc(R.intro)}</p>
-      <p class="goal"><b>Your goal:</b> ${esc(R.goal)}</p>
-      <p class="small">⭐ Role bonus: you earn double Fama at <b>${LOCS[R.bonus].name}</b>.</p>
-      ${!S.practice?`<p class="small">Class period: <b>${esc(S.period)}</b></p>`:""}
-      <button class="btn big" data-act="begin">Begin your story →</button>
-    </div></div>`;
-  if(!S.revealed){
-    const keys=Object.keys(ROLES); let i=0, n=0;
-    clearInterval(spinTimer);
-    spinTimer=setInterval(()=>{
-      const k=keys[i++%keys.length]; $("#ricon").textContent=ROLES[k].icon; $("#rtitle").textContent=ROLES[k].title; $("#rcls").textContent="Social class: "+ROLES[k].cls;
-      if(++n>18){clearInterval(spinTimer); S.revealed=true; store(); viewRole(); renderHUD();}
-    },95);
-  }
-}
-
-/* ---------- story scenes ---------- */
-function curScene(){ if(S.phase==="prologue") return ROLES[S.role].prologue; if(S.phase==="finale") return FINALE; return LOCS[S.loc]; }
-function isBonus(){ return S.phase==="loc" && ROLES[S.role].bonus===S.loc; }
-function hintWords(ch){ const w=ch.w.toLowerCase(); return ROOTS[ch.r].words.filter(x=>!w.includes(x)&&!x.includes(w)).slice(0,2); }
-function viewScene(){
-  const sc=curScene(), n=sc.ch.length;
-  const dots=sc.ch.map((_,i)=>`<i class="${i<S.step?"on":i===S.step?"cur":""}"></i>`).join("");
-  let h=`<article class="card">${art(sc.art,{water:S.phase==="finale"&&S.step>=1,short:true})}
-    <div class="scene-head"><h2>${sc.icon} ${sc.name}</h2><div class="dots" aria-label="Progress">${dots}</div></div><div class="scene-body">`;
-  if(S.step>=n){ h+=completeHTML(sc); }
-  else{
-    const ch=sc.ch[S.step];
-    if(S.step===0) h+=`<p class="intro">${esc(sc.intro)}</p>`;
-    if(isBonus()) h+=`<p class="bonus">⭐ Your role earns <b>double Fama</b> here!</p>`;
-    h+=hereHTML();
-    if(!S.order){ S.order=shuffle([0,1,2,3]); store(); }
-    h+=`<div class="say">${hl(ch.say)}</div><div class="q">${esc(ch.q)}</div>`;
-    const L="ABCD";
-    if(!S.answered){
-      h+=`<div class="choices">${S.order.map((ai,k)=>`<button class="choice" data-act="choose" data-a="${ai}"><span class="lt">${L[k]}</span><span>${esc(ch.a[ai])}</span></button>`).join("")}</div>
-      <div class="tools"><button class="btn ghost small" data-act="hint" ${S.hintShown||S.denarii<3?"disabled":""}>💡 Hint (3 denarii)</button>
-      <button class="btn ghost small" data-act="codex">📜 Open Codex</button></div>
-      ${S.hintShown?`<p class="hintbox">💡 Other words with the same root: <b>${hintWords(ch).join(", ")}</b>. What do they have in common?</p>`:""}`;
-    }else{
-      const ok=S.answered.ok, RT=ROOTS[ch.r];
-      h+=`<div class="choices">${S.order.map((ai,k)=>`<button class="choice ${ai===0?"right":""} ${ai===S.answered.pick&&!ok?"wrong":""}" disabled><span class="lt">${L[k]}</span><span>${esc(ch.a[ai])}</span></button>`).join("")}</div>
-      <div class="fb ${ok?"good":"bad"}">
-        <p class="verdict">${ok?"✔ Correct!":"✘ Not quite."}<span class="reward">${ok?`+${S.answered.fama} Fama · +5 denarii`:"−2 denarii"}</span></p>
-        <p>${hl(ok?ch.ok:ch.no)}</p>
-        <p class="ex">${ch.ex}</p>
-        <span class="breakdown">Root: <b>${RT.root}</b> = “${RT.meaning}” · also in: ${RT.words.join(", ")}</span>
-      </div>
-      <button class="btn big" data-act="next">Continue →</button>`;
-    }
-  }
-  h+=newsHTML()+`</div></article>`;
-  $("#app").innerHTML=h;
-}
-function completeHTML(sc){
-  if(S.phase==="prologue") return `<h3>Your journey begins!</h3>
-    <p>Rome's water has stopped, and someone is behind it. Explore the city, help the people you meet, and collect a <b>tessera</b> (a small clay token) from each place you finish.</p>
-    <p>Each place also gives you a <b>clue</b>. Collect <b>${needN()} tesserae</b> to unlock the final journey to the aqueduct source.</p>
-    <button class="btn big" data-act="map">Open the map of Rome →</button>`;
-  if(S.phase==="finale") return `<h3>💧 The water is flowing!</h3>
-    <p>The illegal pipe is gone and the blockage is cleared. Fresh water rushes down the aqueduct toward Rome.</p>
-    <div class="fact">🏛️ <b>Did you know?</b> ${sc.fact}</div>
-    <button class="btn big" data-act="ending">See how your story ends →</button>`;
-  return `<div class="token">🧩</div><h3 class="center">You earned a tessera from ${sc.name}!</h3>
-    <div class="clue">🔍 <b>Clue:</b> ${esc(sc.clue)}</div>
-    <div class="fact">🏛️ <b>Did you know?</b> ${sc.fact}</div>
-    <button class="btn big" data-act="map">Back to the map →</button>`;
-}
-function choose(ai){
-  if(S.answered) return;
-  const ch=curScene().ch[S.step], ok=ai===0;
-  let fama=0; S.attempts++;
-  if(ok){ fama=isBonus()?20:10; if(S.hintShown) fama=Math.ceil(fama/2); S.fama+=fama; S.denarii+=5; S.correct++; S.rightR=S.rightR||{}; S.rightR[ch.r]=(S.rightR[ch.r]||0)+1; }
-  else{ S.denarii=Math.max(0,S.denarii-2); S.missed[ch.r]=(S.missed[ch.r]||0)+1; }
-  const isNew=!S.roots[ch.r]; S.roots[ch.r]=true;
-  S.answered={pick:ai,ok,fama};
-  store(); emit({t:"ans",r:ch.r,ok,w:ch.w}); render();
-  if(isNew) setTimeout(()=>toast(`📜 New root added to your Codex: ${ROOTS[ch.r].root} = “${ROOTS[ch.r].meaning}”`),400);
-}
-function nextStep(){
-  const sc=curScene();
-  S.step++; S.answered=null; S.order=null; S.hintShown=false;
-  if(S.step>=sc.ch.length){
-    if(S.phase==="loc" && !S.tesserae.includes(S.loc)){ S.tesserae.push(S.loc); S.clues.push(sc.clue); emit({t:"done",loc:S.loc}); }
-    if(S.phase==="finale" && !S.finished){ S.finished=true; emit({t:"finale"}); }
-  }
-  store(); emit({t:"go",phase:S.phase,loc:S.loc}); render(); toTop();
-}
-function useHint(){ if(S.hintShown||S.denarii<3) return; S.denarii-=3; S.hints++; S.hintShown=true; store(); render(); }
-
-/* ---------- map ---------- */
-const PINS = {library:[290,135],market:[455,112],curia:[235,250],forum:[395,245],temple:[300,355],colosseum:[555,325],baths:[660,205],harbor:[110,425]};
-function mapSVG(){
-  const need=needN(), unlocked=S.tesserae.length>=need, bonus=ROLES[S.role].bonus, crowd=(online&&!S.practice&&srv.crowd)||{};
-  const pin=(k,x,y,icon,label,cls,extra)=>`<g class="pin ${cls}" data-act="pin" data-loc="${k}" tabindex="0" role="button" aria-label="${esc(label)}" transform="translate(${x},${y})">
-    <circle class="pc" r="27"/><text class="pi" y="9">${icon}</text><text class="pl" y="48">${esc(label)}</text>${extra||""}
-    ${crowd[k]?`<g class="crowd"><circle cx="24" cy="-20" r="11"/><text x="24" y="-16">${crowd[k]}</text></g>`:""}</g>`;
-  let s=`<svg class="map" viewBox="0 0 800 520" role="img" aria-label="Map of Rome">
-  <rect width="800" height="520" fill="#efdfbd"/>
-  <ellipse cx="330" cy="330" rx="90" ry="45" fill="#e3cb9b"/><ellipse cx="235" cy="205" rx="70" ry="35" fill="#e3cb9b"/><ellipse cx="610" cy="150" rx="110" ry="50" fill="#e3cb9b"/><ellipse cx="560" cy="430" rx="90" ry="40" fill="#e3cb9b"/>
-  <text x="395" y="345" font-size="13" font-style="italic" fill="#9a7b53" text-anchor="middle">Palatine Hill</text>
-  <text x="335" y="207" font-size="13" font-style="italic" fill="#9a7b53" text-anchor="middle">Capitoline Hill</text>
-  <text x="560" y="168" font-size="13" font-style="italic" fill="#9a7b53" text-anchor="middle">Esquiline Hill</text>
-  <path d="M215,-10 C150,110 250,190 195,290 C150,370 140,420 55,530" stroke="#7fb6c6" stroke-width="30" fill="none" stroke-linecap="round"/>
-  <text x="128" y="250" font-size="15" font-style="italic" fill="#3f7f92" transform="rotate(-62 128 250)">Tiber River</text>
-  <path d="M290,40 C520,5 770,70 770,250 C770,430 560,505 380,488 C270,478 235,430 245,330" stroke="#9c6b43" stroke-dasharray="9 7" fill="none" stroke-width="3"/>
-  <path d="M800,40 L735,60 L690,140 L660,180" stroke="#a77546" stroke-width="7" fill="none" stroke-dasharray="3 5"/>
-  <text x="40" y="510" font-size="13" fill="#7b5a3a">↙ down the river to the sea</text>
-  <g transform="translate(60,60)" fill="#7b5a3a"><path d="M0,-22 L6,0 L0,-4 L-6,0Z"/><text y="16" font-size="14" text-anchor="middle" font-weight="bold">N</text></g>`;
-  for(const k of Object.keys(PINS)){
-    const L=LOCS[k], done=S.tesserae.includes(k);
-    s+=pin(k,PINS[k][0],PINS[k][1],done?"🧩":L.icon,L.name,done?"done":"",bonus===k?`<text x="-27" y="-14" font-size="18">⭐</text>`:"");
-  }
-  s+=pin("forge",470,440,"⚒️","Word Forge (bonus)","",null);
-  s+=pin("finale",715,75,unlocked?"⛰️":"🔒","Aqueduct Source",unlocked?"":"locked",null);
-  return s+`</svg>`;
-}
-function viewMap(){
-  const need=needN(), have=S.tesserae.length, unlocked=have>=need;
-  const lb=(online&&!S.practice&&srv.leaderboard)?`<div class="news" style="background:#fff8e6;border-color:#ecd48b"><b>🏆 Most Fama</b><ol class="lb">${srv.leaderboard.map(p=>`<li>${esc(p.name)} (${esc(p.role)}) · ${p.fama}</li>`).join("")}</ol></div>`:"";
-  $("#app").innerHTML=`<div class="grid2">
-    <div class="card" id="mapcard">${mapSVG()}</div>
-    <div class="card pad side">
-      <h3>🗺️ Where to next?</h3>
-      <p class="small">Click a place on the map. Finish a place to earn its tessera and a clue.</p>
-      <b>Tesserae: ${have} / ${need}</b><div class="prog"><span style="width:${Math.min(100,have/need*100)}%"></span></div>
-      ${unlocked?`<p>⛰️ <b>The Aqueduct Source is unlocked!</b> Head there when you're ready to solve the mystery.</p><button class="btn aqua" data-act="pin" data-loc="finale">Go to the Aqueduct Source →</button>`
-               :`<p class="small">Collect ${need-have} more to unlock the Aqueduct Source.</p>`}
-      <h3 style="margin-top:16px">🔍 Clues</h3>
-      ${S.clues.length?`<ol class="cluelist">${S.clues.map(c=>`<li>${esc(c)}</li>`).join("")}</ol>`:`<p class="small">No clues yet.</p>`}
-      <p style="margin-top:12px"><button class="btn ghost small" data-act="pin" data-loc="forge">⚒️ Word Forge: earn bonus coins</button></p>
-      <div id="live">${lb}${newsHTML()}</div>
-    </div></div>`;
-}
-function refreshMapLive(){
-  const mc=$("#mapcard"); if(mc) mc.innerHTML=mapSVG();
-  const live=$("#live"); if(live){ const lb=(srv.leaderboard)?`<div class="news" style="background:#fff8e6;border-color:#ecd48b"><b>🏆 Most Fama</b><ol class="lb">${srv.leaderboard.map(p=>`<li>${esc(p.name)} (${esc(p.role)}) · ${p.fama}</li>`).join("")}</ol></div>`:""; live.innerHTML=lb+newsHTML(); }
-}
-function clickPin(k){
-  if(k==="forge") return startForge();
-  if(k==="finale"){ if(S.tesserae.length<needN()) return toast(`🔒 Collect ${needN()-S.tesserae.length} more tesserae first.`); return go("finale",null); }
-  if(S.tesserae.includes(k)) return toast(`You already earned the tessera from ${LOCS[k].name}. Try somewhere new!`);
-  go("loc",k);
-}
-
-/* ---------- word forge ---------- */
-function partKind(p){ return PREFIXES.includes(p)?"prefix":SUFFIXES.includes(p)?"suffix":"root"; }
-function allRootParts(){ const set=new Set(); FORGE.forEach(f=>f.p.forEach(p=>{if(partKind(p)==="root") set.add(p);})); return [...set]; }
-function makeTiles(f){
-  const t=f.p.slice();
-  const pre=PREFIXES.filter(x=>!t.includes(x)), suf=SUFFIXES.filter(x=>!t.includes(x)), rts=allRootParts().filter(x=>!t.includes(x));
-  t.push(pick(pre),pick(rts),pick(suf));
-  return shuffle(t);
-}
-function startForge(){
-  const fresh=FORGE.map((_,i)=>i).filter(i=>!S.forgeWords.includes(i));
-  const pool=fresh.length>=5?fresh:FORGE.map((_,i)=>i);
-  const words=shuffle(pool).slice(0,5);
-  S.forge={words,i:0,built:[],tiles:makeTiles(FORGE[words[0]]),result:null,score:0};
-  go("forge",null);
-}
-function viewForge(){
-  const F=S.forge;
-  if(!F){ S.phase="map"; return viewMap(); }
-  let h=`<article class="card">${art("forge",{short:true})}<div class="scene-head"><h2>⚒️ The Word Forge</h2><div class="dots">${F.words.map((_,i)=>`<i class="${i<F.i?"on":i===F.i?"cur":""}"></i>`).join("")}</div></div><div class="scene-body">`;
-  if(F.i>=F.words.length){
-    h+=`<h3>The forge cools down.</h3><p>You forged <b>${F.score} of ${F.words.length}</b> words correctly and earned <b>${F.score*3} denarii</b> and <b>${F.score*4} Fama</b>.</p>
-      <div class="row"><button class="btn big" data-act="map">Back to the map →</button><button class="btn big ghost" data-act="forgeagain">Forge 5 more</button></div>`;
-  }else{
-    const f=FORGE[F.words[F.i]];
-    h+=`<p class="intro">Rome's craftsmen, the <i>fabri</i>, build words the way they build walls: one piece at a time. Click the pieces in order to build a word with this meaning.</p>
-      <div class="legend"><span class="piece prefix">prefix</span><span class="piece root">root</span><span class="piece suffix">suffix</span></div>
-      <div class="def">Meaning: <b>${esc(f.d)}</b></div>
-      <div class="anvil">${F.built.length?F.built.map(k=>`<span class="piece ${partKind(F.tiles[k])}">${esc(F.tiles[k])}</span>`).join(""):`<span class="ph">Your word appears here…</span>`}</div>`;
-    if(!F.result){
-      h+=`<div class="tiles">${F.tiles.map((t,k)=>`<button class="tile ${partKind(t)}" data-act="tile" data-t="${k}" ${F.built.includes(k)?"disabled":""}>${esc(t)}</button>`).join("")}</div>
-        <div class="row"><button class="btn ghost" data-act="fundo">↶ Undo</button><button class="btn" data-act="fforge" ${F.built.length?"":"disabled"}>🔨 Forge it!</button></div>`;
-    }else{
-      const ok=F.result==="ok";
-      h+=`<div class="fb ${ok?"good":"bad"}"><p class="verdict">${ok?"✔ Perfectly forged!":"✘ That word cracked."}<span class="reward">${ok?"+4 Fama · +3 denarii":""}</span></p>
-        <p>The word is <b style="font-size:22px">${f.p.join("")}</b>: ${f.g.map(esc).join(" + ")}</p></div>
-        <button class="btn big" data-act="fnext">${F.i+1<F.words.length?"Next word →":"Finish →"}</button>`;
-    }
-  }
-  h+=`</div></article>`;
-  $("#app").innerHTML=h;
-}
-function forgeIt(){
-  const F=S.forge, f=FORGE[F.words[F.i]];
-  const built=F.built.map(k=>F.tiles[k]).join(""), ok=built===f.p.join("");
-  F.result=ok?"ok":"no"; S.forgeTries++;
-  if(ok){ F.score++; S.forgeRight++; S.fama+=4; S.denarii+=3; if(!S.forgeWords.includes(F.words[F.i])) S.forgeWords.push(F.words[F.i]); }
-  store(); emit({t:"forge",ok,w:f.p.join("")}); render();
-}
-function forgeNext(){
-  const F=S.forge; F.i++; F.built=[]; F.result=null;
-  if(F.i<F.words.length) F.tiles=makeTiles(FORGE[F.words[F.i]]);
-  store(); render();
-}
-
-/* ---------- ending, quiz, results ---------- */
-function acc(){ return S.attempts?S.correct/S.attempts:0; }
-function rank(){ const a=acc(); return RANKS.find(r=>a>=r.min); }
-function viewEnding(){
-  const R=ROLES[S.role], rk=rank();
-  $("#app").innerHTML=`<article class="card">${art("aqueduct",{water:true})}<div class="scene-body" style="padding-top:18px">
-    <p class="eyebrow">The end of your story</p><h2>${R.icon} ${R.title}: Rome is saved!</h2>
-    <p>${esc(R.ending)}</p>
-    <p class="rank">${rk.title}</p><p>${esc(rk.msg)}</p>
-    <p class="small">Story answers: ${S.correct} of ${S.attempts} correct (${Math.round(acc()*100)}%)</p>
-    <h3>One last challenge</h3><p>Every Roman official had to pass an exam. Show what you've learned in a <b>10-question Final Exam</b>.</p>
-    <button class="btn big" data-act="quiz">Take the Final Exam →</button></div></article>`;
-}
-function makeQuiz(){
-  const keys=Object.keys(ROOTS), seen=shuffle(keys.filter(k=>S.roots[k])), unseen=shuffle(keys.filter(k=>!S.roots[k]));
-  const chosen=shuffle(seen.concat(unseen).slice(0,10));
-  return chosen.map((k,i)=>{
-    const R=ROOTS[k], others=shuffle(keys.filter(x=>x!==k)).slice(0,3), type=i%3;
-    let q,opts;
-    if(type===0){ q=`What does the Latin root <b>${R.root}</b> mean?`; opts=[R.meaning].concat(others.map(o=>ROOTS[o].meaning)); }
-    else if(type===1){ const good=R.words.filter(w=>!QUIZ_SKIP.includes(w)); q=`Which word comes from a root that means “${R.meaning}”?`;
-      opts=[pick(good)].concat(others.map(o=>pick(ROOTS[o].words.filter(w=>!QUIZ_SKIP.includes(w))))); }
-    else{ q=`Which Latin root means “${R.meaning}”?`; opts=[R.root].concat(others.map(o=>ROOTS[o].root)); }
-    const order=shuffle([0,1,2,3]);
-    return {k,q,opts:order.map(o=>opts[o]),ans:order.indexOf(0)};
-  });
-}
-function startQuiz(){ if(!S.quiz||S.quiz.done) S.quiz={qs:makeQuiz(),i:0,score:0,pick:null,done:false}; S.phase="quiz"; store(); emit({t:"go",phase:"quiz"}); render(); toTop(); }
-function viewQuiz(){
-  const Q=S.quiz; if(!Q){ return startQuiz(); }
-  const it=Q.qs[Q.i], R=ROOTS[it.k], L="ABCD";
-  let h=`<article class="card pad"><div class="qhead"><h2>📝 Final Exam</h2><span class="chip" style="background:var(--parch);border-color:var(--line)">Question ${Q.i+1} of ${Q.qs.length} · Score ${Q.score}</span></div>
-    <div class="prog"><span style="width:${(Q.i/Q.qs.length)*100}%"></span></div><div class="q" style="font-size:22px">${it.q}</div>`;
-  if(Q.pick===null){
-    h+=`<div class="choices">${it.opts.map((o,k)=>`<button class="choice" data-act="qpick" data-q="${k}"><span class="lt">${L[k]}</span><span>${esc(o)}</span></button>`).join("")}</div>`;
-  }else{
-    const ok=Q.pick===it.ans;
-    h+=`<div class="choices">${it.opts.map((o,k)=>`<button class="choice ${k===it.ans?"right":""} ${k===Q.pick&&!ok?"wrong":""}" disabled><span class="lt">${L[k]}</span><span>${esc(o)}</span></button>`).join("")}</div>
-      <div class="fb ${ok?"good":"bad"}"><p class="verdict">${ok?"✔ Correct!":"✘ Not quite."}</p><p><b>${R.root}</b> means “${R.meaning}” · ${R.words.join(", ")}</p></div>
-      <button class="btn big" data-act="qnext">${Q.i+1<Q.qs.length?"Next question →":"See my results →"}</button>`;
-  }
-  $("#app").innerHTML=h+`</article>`;
-}
-function quizPick(k){ const Q=S.quiz; if(Q.pick!==null) return; Q.pick=k; const it=Q.qs[Q.i]; if(k===it.ans){ Q.score++; S.rightR=S.rightR||{}; S.rightR[it.k]=(S.rightR[it.k]||0)+1; } else S.missed[it.k]=(S.missed[it.k]||0)+1; S.roots[it.k]=true; store(); render(); }
-function quizNext(){ const Q=S.quiz; Q.i++; Q.pick=null; if(Q.i>=Q.qs.length){ Q.done=true; emit({t:"quiz",score:Q.score,total:Q.qs.length}); finishGame(); return; } store(); render(); toTop(); }
-function finishGame(){ S.phase="results"; if(!S.endedAt) S.endedAt=Date.now(); store(); emit({t:"go",phase:"results"}); render(); toTop(); }
-function missedList(){ return Object.entries(S.missed).sort((a,b)=>b[1]-a[1]).map(([k])=>`${ROOTS[k].root} (${ROOTS[k].meaning})`); }
-function resultsText(){
-  const R=ROLES[S.role], Q=S.quiz;
-  return ["Roots of Rome — Results",
-    `Name: ${S.name}`, `Class period: ${S.period}`, `Role: ${R.title} (${R.cls})`, `Rank: ${rank().title}`,
-    `Story answers: ${S.correct}/${S.attempts} correct (${Math.round(acc()*100)}%)`,
-    `Final Exam: ${Q&&Q.done?Q.score+"/"+Q.qs.length:"not taken"}`,
-    `Fama: ${S.fama} | Denarii: ${S.denarii} | Tesserae: ${S.tesserae.length} | Word Forge words: ${S.forgeRight}`,
-    `Roots discovered: ${rootCount()}/26`,
-    `Roots to review: ${missedList().join(", ")||"none!"}`,
-    `Date: ${new Date().toLocaleString()}`].join("\n");
-}
-function viewResults(){
-  const R=ROLES[S.role], Q=S.quiz, rk=rank(), miss=missedList();
-  $("#app").innerHTML=`<article class="card pad">
-    <p class="eyebrow">Official record · ${esc(S.practice?"Practice":S.period)}</p>
-    <h2>${R.icon} ${esc(S.name)}, ${R.title}</h2><p class="rank">${rk.title}</p>
-    <div class="statgrid">
-      <div class="stat"><b>${S.correct}/${S.attempts}</b><span>story answers correct</span></div>
-      <div class="stat"><b>${Q&&Q.done?Q.score+"/"+Q.qs.length:"—"}</b><span>Final Exam</span></div>
-      <div class="stat"><b>${rootCount()}/26</b><span>roots discovered</span></div>
-      <div class="stat"><b>${S.tesserae.length}</b><span>tesserae</span></div>
-      <div class="stat"><b>${S.fama}</b><span>Fama</span></div>
-      <div class="stat"><b>${S.forgeRight}</b><span>words forged</span></div>
-    </div>
-    <h3>Roots to review</h3><p>${miss.length?esc(miss.join(", ")):"None! You got every root right. Optime! (Excellent!)"}</p>
-    ${S.practice?`<p class="small">Practice mode: these results were not sent to a teacher.</p>`:`<p class="small">✔ Your results were sent to your teacher automatically.</p>`}
-    <div class="row noprint" style="justify-content:flex-start">
-      <button class="btn" data-act="copy">📋 Copy my results</button>
-      <button class="btn ghost" data-act="print">🖨️ Print</button>
-      <button class="btn ghost" data-act="codex">📜 Review my Codex</button>
-      ${S.practice?`<button class="btn ghost" data-act="restart">↻ Play again</button>`:""}
-    </div></article>`;
-}
-
-/* ---------- codex ---------- */
-function openCodex(){
-  if(!S) return;
-  const keys=Object.keys(ROOTS).sort();
-  $("#codex").innerHTML=`<div class="card pad" data-stop="1"><div class="qhead"><h2>📜 Your Codex of Roots</h2><button class="btn ghost small" data-act="closecodex">✕ Close</button></div>
-    <p class="small">You have discovered <b>${rootCount()} of 26</b> roots. Answer challenges to discover more.</p>
-    <div class="codex">${keys.map(k=>{const R=ROOTS[k]; return S.roots[k]?`<div class="cx"><b>${R.root}</b> <span class="m">= ${R.meaning}</span><div class="w">${R.words.join(", ")}</div>${S.missed[k]?`<div class="w" style="color:var(--bad)">review this one</div>`:""}</div>`:`<div class="cx lock">🔒</div>`;}).join("")}</div></div>`;
-  $("#codex").classList.remove("hidden");
-}
-
-/* ---------- events ---------- */
-document.addEventListener("click",e=>{
-  const el=e.target.closest("[data-act]"); if(!el) return;
-  const a=el.dataset.act;
-  if(a==="closecodex"){ if(e.target.closest("[data-stop]")&&!e.target.closest('button[data-act="closecodex"]')) return; $("#codex").classList.add("hidden"); return; }
-  if(el.tagName==="A") e.preventDefault();
-  if(srv.paused&&!S?.practice) return;
-  switch(a){
-    case "join": return doJoin();
-    case "practice": return doPractice();
-    case "begin": return go("prologue",null);
-    case "choose": return choose(+el.dataset.a);
-    case "hint": return useHint();
-    case "next": return nextStep();
-    case "map": S.forge=a==="map"?null:S.forge; return go("map",null);
-    case "pin": return clickPin(el.dataset.loc);
-    case "ending": return go("ending",null);
-    case "tile": { const k=+el.dataset.t; if(!S.forge.built.includes(k)){S.forge.built.push(k); store(); render();} return; }
-    case "fundo": S.forge.built.pop(); store(); return render();
-    case "fforge": return forgeIt();
-    case "fnext": return forgeNext();
-    case "forgeagain": return startForge();
-    case "quiz": return startQuiz();
-    case "qpick": return quizPick(+el.dataset.q);
-    case "qnext": return quizNext();
-    case "codex": return openCodex();
-    case "copy": { const t=resultsText(); (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Results copied! Paste them into Google Classroom or an email."),()=>{prompt("Copy your results:",t);}); return; }
-    case "print": return window.print();
-    case "restart": if(el.dataset.sure){ clearStore(); S=null; render(); } else { el.dataset.sure="1"; el.textContent="Click again to start over"; } return;
-  }
-});
-document.addEventListener("keydown",e=>{
-  if(e.key==="Escape") $("#codex").classList.add("hidden");
-  if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("pin")){ e.preventDefault(); clickPin(e.target.dataset.loc); }
-  if(e.key==="Enter"&&(e.target.id==="jname"||e.target.id==="jcode")){ online?doJoin():doPractice(); }
-});
-
-/* =====================================================================
-   ART — simple drawings of each place (SVG)
-   ===================================================================== */
-let artN=0;
-function art(key,o){
-  o=o||{}; const id="g"+(++artN);
-  const R=(x,y,w,h,f,a)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${a||""}/>`;
-  const P=(d,f,a)=>`<path d="${d}" fill="${f}" ${a||""}/>`;
-  const C=(x,y,r,f,a)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${a||""}/>`;
-  const hole=(cx,base,topY,w,f)=>{const r=w/2;return P(`M${cx-r},${base} V${topY+r} A${r},${r} 0 0 1 ${cx+r},${topY+r} V${base} Z`,f);};
-  const arches=(x,y,w,h,n,wall,hf)=>{let s=R(x,y,w,h,wall);const cw=w/n,ow=cw*0.62;for(let i=0;i<n;i++)s+=hole(x+(i+.5)*cw,y+h,y+h*.18,ow,hf);return s;};
-  const cols=(x0,n,gap,t,b,w,f)=>{let s="";for(let i=0;i<n;i++){const x=x0+i*gap;s+=R(x-w/2,t+6,w,b-t-11,f)+R(x-w/2-4,t,w+8,7,f)+R(x-w/2-4,b-6,w+8,6,f);}return s;};
-  const ped=(x,y,w,h,f)=>P(`M${x},${y} L${x+w/2},${y-h} L${x+w},${y} Z`,f);
-  const man=(x,y,f,sc)=>`<g transform="translate(${x},${y}) scale(${sc||1})" fill="${f||"#6b4a33"}"><circle cx="0" cy="-31" r="6"/><path d="M-8,-23 Q0,-27 8,-23 L11,0 L-11,0 Z"/></g>`;
-  const cyp=(x,y,h)=>`<ellipse cx="${x}" cy="${y-h/2}" rx="${h/6}" ry="${h/2}" fill="#5b7442"/>`;
-  const sky=`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8dfb2"/><stop offset="1" stop-color="#f0c086"/></linearGradient></defs>${R(0,0,800,260,`url(#${id})`)}${C(650,58,32,"#fdf0d2","opacity=\".9\"")}`;
-  const hills=P("M0,170 C120,122 220,150 330,135 C450,118 560,150 680,128 C740,118 780,130 800,128 V260 H0Z","#e2b47f")+P("M0,196 C160,172 300,190 420,179 C560,166 680,190 800,181 V260 H0Z","#d5a26c");
-  const ground=R(0,214,800,46,"#c79462");
-  let s="";
-  switch(key){
-    case "forum":
-      s=sky+hills+ground+R(60,82,150,133,"#eadfc8")+hole(135,215,118,56,"#c79462")+R(54,70,162,20,"#ddcfb2")+R(78,100,14,100,"#d8cbb0")+R(178,100,14,100,"#d8cbb0")
-       +R(468,176,282,39,"#d9c8a7")+cols(488,7,42,98,176,15,"#efe4cf")+R(466,86,286,14,"#e4d6bc")+ped(466,86,286,38,"#ece0c8")
-       +R(282,184,150,31,"#b99a71")+P("M292,184 l-12,10 12,10Z","#7b5634")+P("M422,184 l12,10 -12,10Z","#7b5634")
-       +man(250,214)+man(300,214,"#7b4b2e")+man(340,214)+man(365,214,"#5a3c2a")+man(445,214,"#7b4b2e")+man(392,184,"#efe4cf");
-      break;
-    case "curia":
-      s=sky+hills+ground+R(275,62,250,153,"#b0663e")+ped(265,62,270,46,"#9b5531")+R(368,140,64,75,"#4a2c1b")
-       +R(305,84,30,42,"#6d391f")+R(385,84,30,42,"#6d391f")+R(465,84,30,42,"#6d391f")+R(320,205,160,10,"#dccdb0")+R(305,212,190,6,"#d1c0a0")
-       +man(200,214,"#f1e9da")+man(230,214,"#f1e9da")+man(560,214,"#f1e9da")+man(600,214,"#6b4a33");
-      break;
-    case "market":
-      s=sky+hills+ground+arches(110,150,580,65,10,"#b5643c","#5b2f1b")+arches(160,100,480,50,9,"#bd6d44","#5b2f1b")+arches(215,62,370,38,8,"#c4774c","#5b2f1b")
-       +R(105,145,590,6,"#93502d")+R(155,95,490,6,"#93502d")+R(210,57,380,6,"#93502d")
-       +P("M140,214 l12,-24 h50 l12,24Z","#b6302a")+P("M600,214 l12,-24 h50 l12,24Z","#2f6c8a")+P("M370,214 l12,-24 h50 l12,24Z","#d89a2a")
-       +man(250,214)+man(290,214,"#7b4b2e")+man(520,214);
-      break;
-    case "colosseum":
-      s=sky+hills+ground+P("M110,215 L110,80 Q400,38 690,80 L690,215Z","#e2cda2")
-       +arches(125,170,550,45,14,"#e2cda2","#8a6a45")+arches(125,125,550,42,14,"#e7d4ac","#8a6a45")+arches(130,90,540,33,14,"#ead9b4","#8a6a45")
-       +R(110,165,580,5,"#cdb48a")+R(110,120,580,5,"#cdb48a")+man(300,214)+man(330,214,"#7b4b2e")+man(470,214);
-      break;
-    case "baths":
-      s=sky+hills+ground+C(400,98,72,"#c9a274")+C(245,118,42,"#c9a274")+C(555,118,42,"#c9a274")+arches(150,95,500,120,7,"#d8b68c","#7a5a3c")
-       +R(145,90,510,8,"#b89065")+R(210,226,380,22,"#b29d7f","stroke=\"#8a7454\" stroke-width=\"3\"")+man(170,214)+man(640,214,"#7b4b2e");
-      break;
-    case "temple":
-      s=sky+hills+ground+R(230,166,340,49,"#d6c5a3")+R(220,205,360,10,"#cbb995")+cols(250,8,43,72,166,17,"#efe5d0")+R(225,60,350,14,"#e6d9bf")+ped(225,60,350,46,"#ede2cb")
-       +ped(255,57,290,30,"#e0d2b6")+man(180,214)+man(610,214,"#7b4b2e");
-      break;
-    case "harbor":
-      s=sky+P("M0,150 C200,135 400,145 800,138 V260 H0Z","#e2b47f")+R(0,168,800,92,"#3f8ea7")
-       +P("M0,190 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0","none","stroke=\"#7cc0d3\" stroke-width=\"2\"")
-       +R(0,205,250,55,"#b98a5c")+R(660,62,56,110,"#e8dcc4")+R(670,36,36,28,"#e0d2b6")+C(688,30,10,"#f3a43c")
-       +P("M300,190 h170 l-22,24 h-126Z","#6e4326")+R(382,92,5,98,"#5a361e")+R(345,102,80,64,"#f2e6cc")+P("M520,192 h100 l-14,16 h-72Z","#6e4326")+R(568,128,4,64,"#5a361e")+R(548,134,44,40,"#e9d3a8")
-       +`<ellipse cx="60" cy="200" rx="9" ry="14" fill="#a9592f"/><ellipse cx="82" cy="200" rx="9" ry="14" fill="#a9592f"/><ellipse cx="104" cy="200" rx="9" ry="14" fill="#a9592f"/>`+man(160,212)+man(200,212,"#7b4b2e");
-      break;
-    case "library":
-      s=sky+hills+ground+R(110,102,215,113,"#dcc8a4")+cols(128,6,36,108,215,12,"#efe5d0")+R(475,102,215,113,"#dcc8a4")+cols(493,6,36,108,215,12,"#efe5d0")
-       +R(106,94,223,10,"#cdb791")+R(471,94,223,10,"#cdb791")+R(384,44,32,158,"#ece2cf")
-       +`<g stroke="#bfae8c" stroke-width="2">${[0,1,2,3,4,5,6,7,8].map(i=>`<line x1="384" y1="${60+i*17}" x2="416" y2="${50+i*17}"/>`).join("")}</g>`
-       +R(368,198,64,17,"#d9ccb0")+R(376,38,48,8,"#d9ccb0")+man(400,38,"#b7892f",.8);
-      break;
-    case "aqueduct": {
-      const water=o.water;
-      s=sky+P("M0,120 C150,90 260,140 400,150 C540,160 650,100 800,110 V260 H0Z","#d9aa75")+R(0,232,800,28,water?"#4aa3ba":"#a99272")
-       +arches(0,150,800,84,8,"#c99a66","#dcaa74")+arches(0,96,800,54,14,"#cfa16d","#f2cd98")+R(0,86,800,10,"#b4885a")+(water?R(0,86,800,5,"#3fa9c6"):"");
-      break; }
-    case "villa":
-      s=sky+hills+ground+R(250,120,300,95,"#efe3cc")+P("M232,122 L400,72 L568,122Z","#a8452c")+R(380,160,40,55,"#6b4128")+R(290,140,34,30,"#8a6a4b")+R(476,140,34,30,"#8a6a4b")
-       +cyp(180,215,120)+cyp(620,215,110)+cyp(660,215,90)+R(90,196,140,19,"#e2d3b5")+R(570,196,140,19,"#e2d3b5")+C(400,212,14,"#b8a98c");
-      break;
-    case "warehouse":
-      s=sky+hills+R(0,200,800,60,"#4a8fa6")+R(140,90,420,112,"#b0663e")+P("M126,92 L350,52 L574,92Z","#8e3f22")+arches(140,120,420,82,6,"#b0663e","#4a2c1b")
-       +`<ellipse cx="610" cy="188" rx="10" ry="15" fill="#a9592f"/><ellipse cx="634" cy="188" rx="10" ry="15" fill="#a9592f"/><ellipse cx="622" cy="164" rx="10" ry="15" fill="#a9592f"/>`
-       +P("M600,222 h120 l-16,16 h-88Z","#6e4326")+man(590,198,"#7b4b2e")+man(660,198);
-      break;
-    case "gate":
-      s=sky+hills+ground+R(0,112,800,103,"#c49a6c")+[...Array(20)].map((_,i)=>R(i*42,100,24,14,"#c49a6c")).join("")
-       +R(285,58,80,157,"#b88c5e")+R(435,58,80,157,"#b88c5e")+R(285,48,80,12,"#a97d51")+R(435,48,80,12,"#a97d51")+R(312,80,26,32,"#5a3a24")+R(462,80,26,32,"#5a3a24")
-       +R(365,112,70,103,"#c49a6c")+hole(400,215,128,56,"#5a3a24")+man(250,214,"#8c2a20")+man(560,214,"#8c2a20")+man(600,214);
-      break;
-    case "tabularium":
-      s=sky+hills+ground+R(150,122,500,93,"#d6c5a3")+[0,1,2,3,4,5,6].map(i=>R(190+i*66,150,20,26,"#8a6a4b")).join("")+arches(150,70,500,52,9,"#e2d3b5","#8a6a45")+R(145,64,510,8,"#cbb995")
-       +man(120,214)+man(690,214,"#7b4b2e");
-      break;
-    case "subura":
-      s=sky+hills+ground;
-      [[70,52,200,163,"#c4774a"],[290,82,180,133,"#b5653c"],[490,40,230,175,"#cf8a5a"]].forEach(b=>{s+=R(b[0],b[1],b[2],b[3],b[4]);for(let y=b[1]+14;y<b[1]+b[3]-40;y+=30)for(let x=b[0]+14;x<b[0]+b[2]-20;x+=34)s+=R(x,y,16,18,"#5b2f1b");});
-      s+=P("M352,215 A40,40 0 0 1 432,215Z","#7a3b20")+P("M375,215 A17,17 0 0 1 409,215Z","#f08a24")+man(300,214)+man(470,214,"#7b4b2e");
-      break;
-    case "circus":
-      s=sky+hills+arches(0,118,800,54,16,"#d1ab7a","#8a6a45")+R(0,112,800,8,"#b89065")+R(0,172,800,88,"#d9b27c")+R(140,196,520,12,"#e6d9bd")
-       +P("M393,196 L396,128 L404,128 L407,196Z","#cdb791")+P("M396,128 L400,118 L404,128Z","#b7892f")
-       +`<g fill="#5a3a24"><ellipse cx="200" cy="232" rx="22" ry="8"/><ellipse cx="560" cy="236" rx="22" ry="8"/></g>`+man(190,232,"#2f7a3b",.8)+man(550,236,"#2f6c8a",.8);
-      break;
-    case "forge":
-      s=R(0,0,800,260,"#3a2418")+R(0,214,800,46,"#2a1910")+`<defs><radialGradient id="${id}f"><stop offset="0" stop-color="#ffd27a"/><stop offset=".6" stop-color="#f08a24"/><stop offset="1" stop-color="#7a2e10"/></radialGradient></defs>`
-       +R(310,60,180,155,"#5a3826")+hole(400,215,95,110,`url(#${id}f)`)+P("M210,214 v-14 h-30 v-22 h90 v22 h-30 v14Z","#1f130c")+P("M150,178 h150 l-14,-12 h-122Z","#2b1b12")
-       +`<g stroke="#8a6a4b" stroke-width="6" stroke-linecap="round"><line x1="580" y1="70" x2="580" y2="150"/><line x1="620" y1="70" x2="640" y2="150"/><line x1="670" y1="70" x2="660" y2="150"/></g>`;
-      break;
-    default: s=sky+hills+ground;
-  }
-  return `<svg class="art${o.short?" short":""}" viewBox="0 0 800 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}</svg>`;
-}
-
-/* =====================================================================
-   START
-   ===================================================================== */
-(async function start(){
-  S=loadStore();
-  online=await ping();
-  const qs=new URLSearchParams(location.search);
-  const newCode=(qs.get("code")||"").toUpperCase();
-  if(S && !S.practice){
-    if(!online){ S=null; render(); return; }
-    if(newCode && newCode!==S.code){ S=null; render(); return; }
-    try{
-      const j=await api("/api/join",{code:S.code,name:S.name,id:S.id,state:S});
-      if(j.state && j.state.role && (j.state.attempts||0)>(S.attempts||0)) S=Object.assign(j.state,{id:j.id,code:j.code,practice:false});
-      S.period=j.period; srv.need=j.need||5; store(); render(); sync();
-    }catch(e){ const old=S; S=null; viewJoin(e.status===404?"That class has ended. Ask your teacher for a new code.":"Could not reconnect. Try joining again."); renderHUD(); if(old) clearStore(); }
-    return;
-  }
-  render();
-})();
-</script>
+<div id="touch" class="hidden"><div id="stick"><div id="knob"></div></div><button id="talkbtn" class="hidden">Talk</button></div>
+<div id="loading">Building Rome…</div>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script src="js/content.js"></script>
+<script type="module" src="js/game3d.js"></script>
 </body>
 </html>

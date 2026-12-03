@@ -151,7 +151,7 @@ function placeLabel(p) {
   switch (s.phase) {
     case 'loc': return PLACES[s.loc] ? PLACES[s.loc].replace(/^the /, '') : s.loc;
     case 'prologue': return 'Opening scene';
-    case 'map': return 'Map';
+    case 'map': return 'Exploring' + (s.areaName ? ' · ' + String(s.areaName).replace(/[<>]/g, '').slice(0, 30) : '');
     case 'forge': return 'Word Forge';
     case 'finale': return 'Aqueduct Source (finale)';
     case 'ending': return 'Story complete';
@@ -311,6 +311,20 @@ async function handleApi(req, res, url) {
     return sendJSON(res, 200, { id: p.id, name: p.name, role: p.role, code: c.code, period: c.period, need: c.need || 5, state: p.state });
   }
 
+  // Student: 3D position (shared live so classmates see each other walking around Rome)
+  if (parts[1] === 'pos' && method === 'POST') {
+    const b = await readBody(req);
+    const c = classes[String(b.code || '').toUpperCase()];
+    const p = c && c.players[b.id];
+    if (!c || !p) return sendJSON(res, 404, { error: 'Not found' });
+    const num = (v, lo, hi) => Math.max(lo, Math.min(hi, +v || 0));
+    p.pos = { x: num(b.x, -500, 500), z: num(b.z, -500, 500), ry: num(b.ry, -1000, 1000), t: Date.now() };
+    p.lastSeen = Date.now();
+    const now = Date.now(), out = [];
+    for (const o of players(c)) if (o.id !== p.id && o.pos && now - o.pos.t < 8000) out.push({ id: o.id, name: o.name, role: o.role, x: o.pos.x, z: o.pos.z, ry: o.pos.ry });
+    return sendJSON(res, 200, { others: out });
+  }
+
   // Student: progress + live info
   if (parts[1] === 'progress' && method === 'POST') {
     const b = await readBody(req);
@@ -347,6 +361,7 @@ function serveStatic(req, res, url) {
   let p = decodeURIComponent(url.pathname);
   if (p === '/' ) p = '/index.html';
   if (p === '/teacher' || p === '/teacher/') p = '/teacher.html';
+  if (p === '/classic' || p === '/classic/') p = '/classic.html';
   const file = path.normalize(path.join(PUBLIC, p));
   if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end('Forbidden'); }
   fs.readFile(file, (err, data) => {
